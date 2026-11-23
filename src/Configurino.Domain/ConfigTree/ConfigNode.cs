@@ -55,7 +55,15 @@ public sealed class ConfigNode : AggregateRoot
 
         var node = new ConfigNode(NodeId.New(), parent.Id, name);
         node.MarkChanged();
-        node.Raise(new ConfigNodeCreated(node.Id, parent.Id, name, by, RequireUtc(at, nameof(at))));
+        node.Raise(
+            new ConfigNodeCreated(
+                ChangeSetId.New(),
+                node.Id,
+                parent.Id,
+                name,
+                by,
+                RequireUtc(at, nameof(at)),
+                node.Version));
 
         return node;
     }

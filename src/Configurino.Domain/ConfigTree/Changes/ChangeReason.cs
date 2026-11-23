@@ -18,6 +18,9 @@ public abstract record ChangeReason
 
     /// <summary>A client application's registration changed the schema.</summary>
     public static ChangeReason Registration { get; } = new RegistrationChange();
+
+    /// <summary>The node was created, which is where its history starts.</summary>
+    public static ChangeReason Creation { get; } = new CreationChange();
 }
 
 /// <inheritdoc cref="ChangeReason.Manual"/>
@@ -50,4 +53,10 @@ public sealed record RollbackChange : ChangeReason
 public sealed record RegistrationChange : ChangeReason
 {
     public override string ToString() => "registration";
+}
+
+/// <inheritdoc cref="ChangeReason.Creation"/>
+public sealed record CreationChange : ChangeReason
+{
+    public override string ToString() => "creation";
 }

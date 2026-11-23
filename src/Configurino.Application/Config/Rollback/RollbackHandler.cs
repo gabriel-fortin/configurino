@@ -1,6 +1,7 @@
 using org.g14.Configurino.Application.Access;
 using org.g14.Configurino.Application.History;
 using org.g14.Configurino.Application.Nodes;
+using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Config;
@@ -14,6 +15,8 @@ public sealed class RollbackHandler
     private readonly AccessGuard _access;
     private readonly IConfigChangeLog _changeLog;
     private readonly IConfigNodeRepository _configNodes;
+    private readonly NodeChangesRecorder _changes;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _time;
 
     public RollbackHandler(
@@ -21,24 +24,31 @@ public sealed class RollbackHandler
         AccessGuard access,
         IConfigChangeLog changeLog,
         IConfigNodeRepository configNodes,
+        NodeChangesRecorder changes,
+        IUnitOfWork unitOfWork,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(locator);
         ArgumentNullException.ThrowIfNull(access);
         ArgumentNullException.ThrowIfNull(changeLog);
         ArgumentNullException.ThrowIfNull(configNodes);
+        ArgumentNullException.ThrowIfNull(changes);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(time);
 
         _locator = locator;
         _access = access;
         _changeLog = changeLog;
         _configNodes = configNodes;
+        _changes = changes;
+        _unitOfWork = unitOfWork;
         _time = time;
     }
 
     /// <remarks>
-    /// Needs no unit of work: it writes one aggregate. The change set read from the log is only an input
-    /// that is compared with the loaded node, and saving fails if the node moved on since it was loaded.
+    /// The change set read from the log is only an input that is compared with the loaded node; it is
+    /// the node and the entries undoing it that are written, in one unit of work. Saving fails if the
+    /// node moved on since it was loaded.
     /// </remarks>
     /// <returns>The version the node is at once the change set has been undone.</returns>
     public async Task<int> Handle(RollbackCommand command, CancellationToken cancellationToken = default)
@@ -94,12 +104,24 @@ public sealed class RollbackHandler
             node.ClearValues(toClear, command.By, now, reason);
         }
 
-        if (node.Version != versionBefore)
+        if (node.Version == versionBefore)
         {
-            await _configNodes.Save(node, cancellationToken);
+            return node.Version;
         }
 
-        return node.Version;
+        return await _unitOfWork.ExecuteAsync(
+            async ct =>
+            {
+                await _configNodes.Save(node, ct);
+
+                IEnumerable<IDomainEvent> recorded =
+                    node.DequeueDomainEvents().Where(NodeChangesRecorder.CanHandle);
+
+                await _changes.Record(recorded, ct);
+
+                return node.Version;
+            },
+            cancellationToken);
     }
 
     private static EntryValue? CurrentValueOf(KeyReadResult result) =>

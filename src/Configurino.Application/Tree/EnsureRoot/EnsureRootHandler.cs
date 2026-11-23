@@ -1,4 +1,6 @@
-                 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Application.Access;
+using org.g14.Configurino.Domain.Abstractions;
+using org.g14.Configurino.Domain.Access;
 using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
 using org.g14.Configurino.Domain.Exceptions;
@@ -10,19 +12,28 @@ public sealed class EnsureRootHandler
 {
     private readonly IGroupingNodeRepository _groupingNodes;
     private readonly INodeAccessListRepository _accessLists;
+    private readonly AccessChangesRecorder _changes;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _time;
+    private readonly List<AggregateRoot> _touchedAggregates = [];
 
     public EnsureRootHandler(
         IGroupingNodeRepository groupingNodes,
         INodeAccessListRepository accessLists,
+        AccessChangesRecorder changes,
+        IUnitOfWork unitOfWork,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(groupingNodes);
         ArgumentNullException.ThrowIfNull(accessLists);
+        ArgumentNullException.ThrowIfNull(changes);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(time);
 
         _groupingNodes = groupingNodes;
         _accessLists = accessLists;
+        _changes = changes;
+        _unitOfWork = unitOfWork;
         _time = time;
     }
 
@@ -41,8 +52,17 @@ public sealed class EnsureRootHandler
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        await EnsureRootNode(command, cancellationToken);
-        await EnsureRootAccessList(command, cancellationToken);
+        await _unitOfWork.ExecuteAsync(async ct =>
+        {
+            await EnsureRootNode(command, ct);
+            await EnsureRootAccessList(command, ct);
+
+            IDomainEvent[] unexpectedEvents = [.. Helpers.EventsFrom(_touchedAggregates)];
+            if (unexpectedEvents.Any())
+            {
+                throw new UnprocessedEventsException(unexpectedEvents);
+            }
+        }, cancellationToken);
     }
 
     private async Task EnsureRootNode(EnsureRootCommand command, CancellationToken cancellationToken)
@@ -53,6 +73,7 @@ public sealed class EnsureRootHandler
         }
 
         GroupingNode root = GroupingNode.CreateRoot(command.By, _time.GetUtcNow());
+        _touchedAggregates.Add(root);
 
         try
         {
@@ -78,10 +99,22 @@ public sealed class EnsureRootHandler
 
         NodeAccessList list = NodeAccessList.For(NodeId.Root);
         list.SetRole(command.By, Role.Owner, command.By, _time.GetUtcNow());
+        _touchedAggregates.Add(list);
 
         try
         {
-            await _accessLists.Add(list, cancellationToken);
+            await _unitOfWork.ExecuteAsync(
+                async ct =>
+                {
+                    await _accessLists.Add(list, ct);
+
+                    var (accessChanges, other) = list.DequeueDomainEvents().Split(AccessChangesRecorder.CanHandle);
+                    IEnumerable<IDomainEvent> recorded =
+                        list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
+
+                    await _changes.Record(accessChanges, ct);
+                },
+                cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {

@@ -17,9 +17,9 @@ namespace org.g14.Configurino.Domain.ChangeLog;
 /// </para>
 /// <para>
 /// It is built from the events a <see cref="ConfigNode"/> raises, but it must be written in the same
-/// transaction as the change it describes. Building it from events dispatched after the commit would
-/// lose audit records whenever a process died in between, and an audit trail with holes in it answers
-/// nothing.
+/// unit of work as the change it describes — the one the use case opens, not something the node's
+/// repository does behind its back. Building it from events dispatched after the commit would lose audit
+/// records whenever a process died in between, and an audit trail with holes in it answers nothing.
 /// </para>
 /// <para>
 /// Entries are never changed or removed. Undoing something is a new change that puts the old value back,
@@ -87,8 +87,8 @@ public sealed class ConfigChangeEntry
             change.OccurredAt,
             change.Version,
             change.Reason,
-            [.. change.Changes],
-            []);
+            valueChanges: [.. change.Changes],
+            schemaChanges: []);
     }
 
     /// <summary>Records what a client application's registration changed.</summary>
@@ -103,8 +103,24 @@ public sealed class ConfigChangeEntry
             registration.OccurredAt,
             registration.Version,
             ChangeReason.Registration,
-            [.. registration.ClearedValues],
-            [.. registration.SchemaChanges]);
+            valueChanges: [.. registration.ClearedValues],
+            schemaChanges: [.. registration.SchemaChanges]);
+    }
+
+    /// <summary>Records that the node came into being, which is what a history opens with.</summary>
+    public static ConfigChangeEntry From(ConfigNodeCreated creation)
+    {
+        ArgumentNullException.ThrowIfNull(creation);
+
+        return new ConfigChangeEntry(
+            creation.ChangeSetId,
+            creation.Id,
+            creation.By,
+            creation.OccurredAt,
+            creation.Version,
+            ChangeReason.Creation,
+            valueChanges: [],
+            schemaChanges: []);
     }
 
     public override string ToString() =>

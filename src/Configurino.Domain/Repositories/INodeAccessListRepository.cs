@@ -4,6 +4,9 @@ using org.g14.Configurino.Domain.ConfigTree.Nodes;
 namespace org.g14.Configurino.Domain.Repositories;
 
 /// <summary>Stores and retrieves the access lists of nodes.</summary>
+/// <remarks>
+/// It stores the list and nothing else. Recording what changed is <see cref="IAccessChangeLog"/>'s job.
+/// </remarks>
 public interface INodeAccessListRepository
 {
     /// <summary>Loads the access list of a node, or <c>null</c> when nothing was ever granted on it.</summary>
@@ -17,17 +20,14 @@ public interface INodeAccessListRepository
         IReadOnlyCollection<NodeId> nodeIds,
         CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Stores the first list of a node, and in the same transaction records the grants its events describe,
-    /// so the audit trail cannot miss one.
-    /// </summary>
+    /// <summary>Stores the first list of a node.</summary>
     /// <remarks>
     /// Throws <see cref="Exceptions.ConcurrencyConflictException"/> when the node already has a list:
     /// two first grants at the same moment is exactly what this catches.
     /// </remarks>
     Task Add(NodeAccessList list, CancellationToken cancellationToken = default);
 
-    /// <summary>Saves a changed list, and in the same transaction records the changes its events describe.</summary>
+    /// <summary>Saves a changed list.</summary>
     /// <remarks>
     /// Throws <see cref="Exceptions.ConcurrencyConflictException"/> when the stored version has moved on.
     /// </remarks>

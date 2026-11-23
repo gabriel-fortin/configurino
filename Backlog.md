@@ -1,3 +1,11 @@
+
+Immediate TODOs (ignore if you're AI):
+- Replace `ResolveGroupingId` and `ResolveConfigId` with `ResolveId`.
+  (maybe) Make `NodeKind` a `[Flags]` enum or find some other way to resolve "any" node kind.
+- (maybe) Rename `NodeRight` to just `Right`
+- Events created by the domain are not handled by the Application!
+- (to consider) Remove the retires and let the client decide if they want to retry.
+
 # Goals
 
 - [ ]  Client library
@@ -40,6 +48,57 @@ Rights:
 - set permissions – decide who has which rights in a node; for humans/admins
 - create nodes – create child grouping or config nodes – for humans/admins
 
+### Controlling eventual concurrency & other EF goodies
+
+This kind of code probably will be useful:
+```cs
+public class ProductConfiguration : IEntityTypeConfiguration<Product>
+{
+    public void Configure(EntityTypeBuilder<Product> builder)
+    {
+        ...
+        // 🔥 Optimistic concurrency — this is what prevents overselling
+        builder.Property(p => p.RowVersion).IsRowVersion();
+        
+        builder.Ignore(o => o.DomainEvents);
+    }
+}
+```
+
+Important nuance: DomainEventDispatcher is called from inside SaveChangesAsync, which is itself inside the request's DI scope. If you resolve IUnitOfWork/AppDbContext inside the handler, it will be the same DbContext instance — meaning the handler's SaveChangesAsync joins the request's transaction. That's actually fine in many systems (it becomes a single UoW again), but it defeats the point of Option B.
+
+For true eventual consistency, the handler needs a separate scope. The cleanest way is to make the dispatcher open a new scope per handler:
+```csharp
+// Infrastructure/Events/DomainEventDispatcher.cs — scope-aware version
+public class DomainEventDispatcher : IDomainEventDispatcher
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<DomainEventDispatcher> _logger;
+
+    public DomainEventDispatcher(IServiceScopeFactory scopeFactory, ILogger<DomainEventDispatcher> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
+
+    public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken ct = default)
+    {
+        foreach (var domainEvent in domainEvents)
+        {
+            // 🔥 Fresh scope → fresh DbContext → separate transaction
+            using var scope = _scopeFactory.CreateScope();
+            var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
+            var handlers = scope.ServiceProvider.GetServices(handlerType);
+
+            foreach (var handler in handlers)
+            {
+                var method = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.HandleAsync))!;
+                await (Task)method.Invoke(handler, new object[] { domainEvent, ct })!;
+            }
+        }
+    }
+}
+```
 
 ===========
 

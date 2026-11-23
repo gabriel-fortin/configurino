@@ -43,6 +43,19 @@ The following node types can exist in the tree:
 ```
 
 
+# [tech] Design decisions
+
+### Unit of work boundary
+
+The current decision is for all changes made in a handler (use case) to happen within a single unit of work. 
+This means that changes withing aggregates and resulting from processing domain events produced by those 
+aggregates are committed to storage in an all-or-nothing fashion.
+
+If this project grows (either in terms of code quantity or the expected throughput) then it might become 
+necessary to handle each event in a separate unit of work. To avoid data loss on app crash, to-be-handled 
+events will need to be persisted (e.g. SQL table or Hangfire).
+
+
 # [tech] Known gaps
 
 Things the domain and application layers deliberately leave open for now:

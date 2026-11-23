@@ -20,20 +20,37 @@ public sealed class InMemoryStore :
     IConfigNodeRepository,
     INodeAccessListRepository,
     INodeDirectory,
-    IConfigChangeLog
+    IConfigChangeLog,
+    IAccessChangeLog,
+    IUnitOfWork
 {
     private readonly Dictionary<NodeId, GroupingNode> _groupingNodes = [];
     private readonly Dictionary<NodeId, ConfigNode> _configNodes = [];
     private readonly Dictionary<NodeId, NodeAccessList> _accessLists = [];
     private readonly List<ConfigChangeEntry> _changes = [];
-    private readonly List<IDomainEvent> _accessChanges = [];
+    private readonly List<RoleSet> _accessChanges = [];
 
     public int SaveCalls { get; private set; }
 
     public IReadOnlyList<ConfigChangeEntry> AllChanges => _changes;
 
-    /// <summary>The grant and revoke events of every access list stored, in the order they were stored.</summary>
-    public IReadOnlyList<IDomainEvent> AllAccessChanges => _accessChanges;
+    /// <summary>The grant and revoke events of every access list stored, in the order they were recorded.</summary>
+    public IReadOnlyList<RoleSet> AllAccessChanges => _accessChanges;
+
+    // --- unit of work ---------------------------------------------------------------------------
+
+    /// <summary>
+    /// Runs the work and keeps whatever it wrote: there is nothing here to roll back to. A test about
+    /// what a failed commit leaves behind supplies its own.
+    /// </summary>
+    public Task<T> ExecuteAsync<T>(
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default) =>
+        work(cancellationToken);
+
+    /// <inheritdoc cref="ExecuteAsyncAsync{T}"/>
+    public Task ExecuteAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default) =>
+        work(cancellationToken);
 
     // --- repositories ---------------------------------------------------------------------------
 
@@ -46,7 +63,6 @@ public sealed class InMemoryStore :
     public Task Add(GroupingNode node, CancellationToken cancellationToken = default)
     {
         RequireFreeName(node.ParentId, node.Name);
-        node.DequeueDomainEvents();
         _groupingNodes.Add(node.Id, node);
 
         return Task.CompletedTask;
@@ -55,7 +71,6 @@ public sealed class InMemoryStore :
     public Task Add(ConfigNode node, CancellationToken cancellationToken = default)
     {
         RequireFreeName(node.ParentId, node.Name);
-        node.DequeueDomainEvents();
         _configNodes.Add(node.Id, node);
 
         return Task.CompletedTask;
@@ -64,20 +79,6 @@ public sealed class InMemoryStore :
     public Task Save(ConfigNode node, CancellationToken cancellationToken = default)
     {
         SaveCalls++;
-
-        foreach (var domainEvent in node.DequeueDomainEvents())
-        {
-            switch (domainEvent)
-            {
-                case ConfigValuesChanged changed:
-                    _changes.Add(ConfigChangeEntry.From(changed));
-                    break;
-
-                case ConfigKeysRegistered registered:
-                    _changes.Add(ConfigChangeEntry.From(registered));
-                    break;
-            }
-        }
 
         return Task.CompletedTask;
     }
@@ -99,17 +100,11 @@ public sealed class InMemoryStore :
         }
 
         _accessLists.Add(list.NodeId, list);
-        _accessChanges.AddRange(list.DequeueDomainEvents());
 
         return Task.CompletedTask;
     }
 
-    public Task Save(NodeAccessList list, CancellationToken cancellationToken = default)
-    {
-        _accessChanges.AddRange(list.DequeueDomainEvents());
-
-        return Task.CompletedTask;
-    }
+    public Task Save(NodeAccessList list, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     // --- directory ------------------------------------------------------------------------------
 

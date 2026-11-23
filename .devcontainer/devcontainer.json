@@ -7,6 +7,6 @@
         "backend": "Rider"
       }
     },
-    "postCreateCommand": "dotnet restore src/Configurino.slnx"
+    "postCreateCommand": "dotnet restore Configurino.slnx"
 }
 

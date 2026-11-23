@@ -1,4 +1,5 @@
 using org.g14.Configurino.Application.Nodes;
+using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
 using org.g14.Configurino.Domain.Exceptions;
@@ -18,22 +19,30 @@ public sealed class SetRoleHandler
     private readonly NodeLocator _locator;
     private readonly AccessGuard _access;
     private readonly INodeAccessListRepository _accessLists;
+    private readonly AccessChangesRecorder _changes;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _time;
 
     public SetRoleHandler(
         NodeLocator locator,
         AccessGuard access,
         INodeAccessListRepository accessLists,
+        AccessChangesRecorder changes,
+        IUnitOfWork unitOfWork,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(locator);
         ArgumentNullException.ThrowIfNull(access);
         ArgumentNullException.ThrowIfNull(accessLists);
+        ArgumentNullException.ThrowIfNull(changes);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(time);
 
         _locator = locator;
         _access = access;
         _accessLists = accessLists;
+        _changes = changes;
+        _unitOfWork = unitOfWork;
         _time = time;
     }
 
@@ -63,16 +72,26 @@ public sealed class SetRoleHandler
 
             try
             {
-                if (stored is null)
-                {
-                    await _accessLists.Add(list, cancellationToken);
-                }
-                else
-                {
-                    await _accessLists.Save(list, cancellationToken);
-                }
+                return await _unitOfWork.ExecuteAsync(
+                    async ct =>
+                    {
+                        if (stored is null)
+                        {
+                            await _accessLists.Add(list, ct);
+                        }
+                        else
+                        {
+                            await _accessLists.Save(list, ct);
+                        }
 
-                return list.Version;
+                        IEnumerable<IDomainEvent> recorded =
+                            list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
+
+                        await _changes.Record(recorded, ct);
+
+                        return list.Version;
+                    },
+                    cancellationToken);
             }
             catch (ConcurrencyConflictException) when (attempt < MaxAttempts)
             {

@@ -39,3 +39,4 @@ a literal or a constructor.
 # Behaviours
 
 Do not implement TODOs eagerly, they might be notes for later.
+Do not read or edit the `Backlog.md` file.

@@ -5,11 +5,13 @@ using org.g14.Configurino.Domain.ConfigTree.Nodes;
 namespace org.g14.Configurino.Domain.Repositories;
 
 /// <summary>
-/// Reads a config node's history. Writing to it belongs to <see cref="IConfigNodeRepository.Save"/>,
-/// which appends entries in the same transaction as the change they describe.
+/// Records and reads a config node's history.
 /// </summary>
 public interface IConfigChangeLog
 {
+    /// <summary>Adds one entry to a node's history. Entries are never changed or removed.</summary>
+    Task Append(ConfigChangeEntry entry, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The changes made to a node, newest first. <paramref name="before"/> continues from where a previous
     /// page ended, so a node with years of history can be read a screen at a time.
