@@ -12,7 +12,7 @@ namespace org.g14.Configurino.Application.History;
 /// The one place that knows which event becomes which entry. A handler calls it inside the unit of work
 /// it saved the node in, so the change and the record of it commit together.
 /// </remarks>
-public sealed class NodeChangesRecorder : IEventProcessor
+public sealed class NodeChangesRecorder
 {
     private readonly IConfigChangeLog _changeLog;
 
@@ -26,7 +26,7 @@ public sealed class NodeChangesRecorder : IEventProcessor
     /// <summary>
     /// Whether an event belongs in a config node's history, so a caller can hand over only those.
     /// </summary>
-    public bool CanHandle(IDomainEvent domainEvent) =>
+    public static bool CanHandle(IDomainEvent domainEvent) =>
         domainEvent is ConfigValuesChanged or ConfigKeysRegistered or ConfigNodeCreated;
 
     /// <remarks>
@@ -51,26 +51,5 @@ public sealed class NodeChangesRecorder : IEventProcessor
 
             await _changeLog.Append(entry, cancellationToken);
         }
-    }
-
-    public bool WillHandle(IDomainEvent domainEvent, CancellationToken cancellationToken)
-    {
-        return domainEvent is ConfigValuesChanged or ConfigKeysRegistered or ConfigNodeCreated;
-    }
-
-    public async Task Process(IDomainEvent domainEvent, CancellationToken cancellationToken)
-    {
-        ConfigChangeEntry entry = domainEvent switch
-        {
-            ConfigValuesChanged changed => ConfigChangeEntry.From(changed),
-            ConfigKeysRegistered registered => ConfigChangeEntry.From(registered),
-            ConfigNodeCreated created => ConfigChangeEntry.From(created),
-            // throw rather than leaving a hole in the audit trail that nothing points at
-            _ => throw new ArgumentException(
-                $"{domainEvent.GetType().Name} does not belong in a config node's history.",
-                nameof(domainEvent)),
-        };
-
-        await _changeLog.Append(entry, cancellationToken);
     }
 }

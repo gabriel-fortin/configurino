@@ -51,29 +51,23 @@ public sealed class CreateConfigNodeHandler
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        GroupingNode parent = await _locator.LoadGroupingNode(command.Parent, cancellationToken);
-        await _access.Demand(command.By, parent.Id, command.Parent, NodeRight.CreateNodes, cancellationToken);
-
-        ConfigNode childNode = parent.CreateChildConfig(command.Name, command.By, _time.GetUtcNow());
-
-        await _unitOfWork.ExecuteAsync(
+        return await _unitOfWork.ExecuteAsync(
             async ct =>
             {
+                GroupingNode parent = await _locator.LoadGroupingNode(command.Parent, ct);
+                await _access.Demand(command.By, parent.Id, command.Parent, NodeRight.CreateNodes, ct);
+
+                ConfigNode childNode = parent.CreateChildConfig(command.Name, command.By, _time.GetUtcNow());
                 await _configNodes.Add(childNode, ct);
 
-                (IList<IDomainEvent> recordableEvents, IList<IDomainEvent> otherEvents) =
-                    Helpers.EventsFrom(parent, childNode).Split(NodeChangesRecorder.CanHandle);
-                
-                if (otherEvents.Any())
-                {
-                    throw new UnprocessedEventsException(otherEvents);
-                }
+                IList<IDomainEvent> recordableEvents = Helpers.EventsFrom(parent, childNode)
+                    .Where(NodeChangesRecorder.CanHandle)
+                    .ToList();
 
                 await _changes.Record(recordableEvents, ct);
+                NodePath childPath = command.Parent.Append(command.Name);
+                return new CreatedNode(childNode.Id, childPath);
             },
             cancellationToken);
-
-        NodePath childPath = command.Parent.Append(command.Name);
-        return new CreatedNode(childNode.Id, childPath);
     }
 }

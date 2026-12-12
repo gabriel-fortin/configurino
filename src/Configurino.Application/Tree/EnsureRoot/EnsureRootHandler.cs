@@ -56,12 +56,6 @@ public sealed class EnsureRootHandler
         {
             await EnsureRootNode(command, ct);
             await EnsureRootAccessList(command, ct);
-
-            IDomainEvent[] unexpectedEvents = [.. Helpers.EventsFrom(_touchedAggregates)];
-            if (unexpectedEvents.Any())
-            {
-                throw new UnprocessedEventsException(unexpectedEvents);
-            }
         }, cancellationToken);
     }
 
@@ -103,18 +97,12 @@ public sealed class EnsureRootHandler
 
         try
         {
-            await _unitOfWork.ExecuteAsync(
-                async ct =>
-                {
-                    await _accessLists.Add(list, ct);
+            await _accessLists.Add(list, cancellationToken);
 
-                    var (accessChanges, other) = list.DequeueDomainEvents().Split(AccessChangesRecorder.CanHandle);
-                    IEnumerable<IDomainEvent> recorded =
-                        list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
+            IEnumerable<IDomainEvent> accessChanges =
+                list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
 
-                    await _changes.Record(accessChanges, ct);
-                },
-                cancellationToken);
+            await _changes.Record(accessChanges, cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {

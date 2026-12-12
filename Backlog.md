@@ -5,6 +5,8 @@ Immediate TODOs (ignore if you're AI):
 - (maybe) Rename `NodeRight` to just `Right`
 - Events created by the domain are not handled by the Application!
 - (to consider) Remove the retires and let the client decide if they want to retry.
+- Rename `NodeAccessList.For` to `NodeAccessList.CreateFor` to make it clearer it creates a new one and doesn't find an existing one
+- (maybe) Have a `INodeAccessListRepository.SaveOrUpdate` instead of separate `Save` and `Add` (only if it doesn't make it more difficult with EF Core)
 
 # Goals
 

@@ -3,6 +3,8 @@ using org.g14.Configurino.Application.History;
 using org.g14.Configurino.Application.Nodes;
 using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Domain.ChangeLog;
+using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Config;
 using org.g14.Configurino.Domain.Repositories;
@@ -55,67 +57,65 @@ public sealed class RollbackHandler
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var node = await _locator.LoadConfigNode(command.Path, cancellationToken);
-        await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, cancellationToken);
-
-        var entry = await _changeLog.GetChangeSet(command.Target, cancellationToken);
-
-        if (entry is null || entry.NodeId != node.Id)
-        {
-            throw new ChangeSetNotFoundException(command.Target, command.Path);
-        }
-
-        if (entry.SchemaChanges.Count > 0)
-        {
-            throw new ChangeSetNotRollbackableException(command.Target);
-        }
-
-        var conflicts = entry.ValueChanges
-            .Where(change => CurrentValueOf(node.TryGetValue(change.Key)) != change.Current)
-            .Select(change => change.Key)
-            .ToArray();
-
-        if (conflicts.Length > 0)
-        {
-            throw new RollbackConflictException(command.Target, conflicts);
-        }
-
-        var versionBefore = node.Version;
-        var reason = ChangeReason.Rollback(command.Target);
-        var now = _time.GetUtcNow();
-
-        var toRestore = entry.ValueChanges
-            .Where(change => change.Previous is not null)
-            .Select(change => new KeyAssignment(change.Key, change.Previous!))
-            .ToArray();
-
-        var toClear = entry.ValueChanges
-            .Where(change => change.Previous is null)
-            .Select(change => change.Key)
-            .ToArray();
-
-        if (toRestore.Length > 0)
-        {
-            node.SetValues(toRestore, command.By, now, reason);
-        }
-
-        if (toClear.Length > 0)
-        {
-            node.ClearValues(toClear, command.By, now, reason);
-        }
-
-        if (node.Version == versionBefore)
-        {
-            return node.Version;
-        }
-
-        return await _unitOfWork.ExecuteAsync(
+        return await _unitOfWork.ExecuteAsync<int>(
             async ct =>
             {
+                ConfigNode node = await _locator.LoadConfigNode(command.Path, ct);
+                await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, ct);
+
+                ConfigChangeEntry? entry = await _changeLog.GetChangeSet(command.Target, ct);
+
+                if (entry is null || entry.NodeId != node.Id)
+                {
+                    throw new ChangeSetNotFoundException(command.Target, command.Path);
+                }
+
+                if (entry.SchemaChanges.Count > 0)
+                {
+                    throw new ChangeSetNotRollbackableException(command.Target);
+                }
+
+                EntryKey[] conflicts = entry.ValueChanges.Where(change => CurrentValueOf(node.TryGetValue(change.Key)) != change.Current)
+                    .Select(change => change.Key)
+                    .ToArray();
+
+                if (conflicts.Length > 0)
+                {
+                    throw new RollbackConflictException(command.Target, conflicts);
+                }
+
+                int versionBefore = node.Version;
+                ChangeReason reason = ChangeReason.Rollback(command.Target);
+                var now = _time.GetUtcNow();
+
+                KeyAssignment[] toRestore = entry.ValueChanges.Where(change => change.Previous is not null)
+                    .Select(change => new KeyAssignment(change.Key, change.Previous!))
+                    .ToArray();
+
+                EntryKey[] toClear = entry.ValueChanges.Where(change => change.Previous is null)
+                    .Select(change => change.Key)
+                    .ToArray();
+
+                if (toRestore.Length > 0)
+                {
+                    node.SetValues(toRestore, command.By, now, reason);
+                }
+
+                if (toClear.Length > 0)
+                {
+                    node.ClearValues(toClear, command.By, now, reason);
+                }
+
+                if (node.Version == versionBefore)
+                {
+                    return node.Version;
+                }
+
                 await _configNodes.Save(node, ct);
 
-                IEnumerable<IDomainEvent> recorded =
-                    node.DequeueDomainEvents().Where(NodeChangesRecorder.CanHandle);
+                List<IDomainEvent> recorded = node.DequeueDomainEvents()
+                    .Where(NodeChangesRecorder.CanHandle)
+                    .ToList();
 
                 await _changes.Record(recorded, ct);
 

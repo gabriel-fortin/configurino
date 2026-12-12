@@ -9,13 +9,6 @@ namespace org.g14.Configurino.Application.Access.SetRole;
 
 public sealed class SetRoleHandler
 {
-    /// <summary>
-    /// How many times the whole load-apply-save is tried. Setting a role gives the same result however
-    /// often it is applied, so trying again after a conflict is always safe; the bound only stops a
-    /// pathological pile-up from spinning forever.
-    /// </summary>
-    public const int MaxAttempts = 3;
-
     private readonly NodeLocator _locator;
     private readonly AccessGuard _access;
     private readonly INodeAccessListRepository _accessLists;
@@ -50,53 +43,44 @@ public sealed class SetRoleHandler
     /// The version the node's access list is at once the role has been set; 0 when the node has none,
     /// as nothing was ever set there and <see cref="Role.NoAccess"/> has nothing to take away.
     /// </returns>
+    /// <remarks>Throws <see cref="ConcurrencyConflictException"/> (and maybe more exceptions)</remarks>
     public async Task<int> Handle(SetRoleCommand command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        NodeId nodeId = await _locator.ResolveId(command.Path, cancellationToken);
-        await _access.Demand(command.By, nodeId, command.Path, NodeRight.ManagePermissions, cancellationToken);
-
-        for (var attempt = 1; ; attempt++)
-        {
-            NodeAccessList? stored = await _accessLists.Find(nodeId, cancellationToken);
-            NodeAccessList list = stored ?? NodeAccessList.For(nodeId);
-            int versionBefore = list.Version;
-
-            list.SetRole(command.Subject, command.Role, command.By, _time.GetUtcNow());
-
-            if (list.Version == versionBefore)
+        return await _unitOfWork.ExecuteAsync(
+            async ct =>
             {
+                NodeId nodeId = await _locator.ResolveId(command.Path, ct);
+                await _access.Demand(command.By, nodeId, command.Path, NodeRight.ManagePermissions, ct);
+
+                NodeAccessList? stored = await _accessLists.Find(nodeId, ct);
+                NodeAccessList list = stored ?? NodeAccessList.For(nodeId);
+                int versionBefore = list.Version;
+
+                list.SetRole(command.Subject, command.Role, command.By, _time.GetUtcNow());
+
+                if (list.Version == versionBefore)
+                {
+                    return list.Version;
+                }
+
+                if (stored is null)
+                {
+                    await _accessLists.Add(list, ct);
+                }
+                else
+                {
+                    await _accessLists.Save(list, ct);
+                }
+
+                IEnumerable<IDomainEvent> recorded =
+                    list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
+
+                await _changes.Record(recorded, ct);
+
                 return list.Version;
-            }
-
-            try
-            {
-                return await _unitOfWork.ExecuteAsync(
-                    async ct =>
-                    {
-                        if (stored is null)
-                        {
-                            await _accessLists.Add(list, ct);
-                        }
-                        else
-                        {
-                            await _accessLists.Save(list, ct);
-                        }
-
-                        IEnumerable<IDomainEvent> recorded =
-                            list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);
-
-                        await _changes.Record(recorded, ct);
-
-                        return list.Version;
-                    },
-                    cancellationToken);
-            }
-            catch (ConcurrencyConflictException) when (attempt < MaxAttempts)
-            {
-                // someone else changed the list, or created it first; start again from what is stored now
-            }
-        }
+            },
+            cancellationToken);
     }
 }

@@ -3,6 +3,7 @@ using org.g14.Configurino.Application.History;
 using org.g14.Configurino.Application.Nodes;
 using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.Repositories;
 
@@ -49,30 +50,26 @@ public sealed class SetValuesHandler
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var node = await _locator.LoadConfigNode(command.Path, cancellationToken);
-        await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, cancellationToken);
-
-        var versionBefore = node.Version;
-
-        node.SetValues(command.Assignments, command.By, _time.GetUtcNow(), ChangeReason.Manual(command.Note));
-
-        if (node.Version == versionBefore)
-        {
-            return node.Version;
-        }
-
         return await _unitOfWork.ExecuteAsync(
             async ct =>
             {
+                ConfigNode node = await _locator.LoadConfigNode(command.Path, ct);
+                await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, ct);
+
+                int versionBefore = node.Version;
+
+                node.SetValues(command.Assignments, command.By, _time.GetUtcNow(), ChangeReason.Manual(command.Note));
+
+                if (node.Version == versionBefore)
+                {
+                    return node.Version;
+                }
+
                 await _configNodes.Save(node, ct);
 
-                (IList<IDomainEvent> recordableEvents, IList<IDomainEvent> otherEvents) =
-                    node.DequeueDomainEvents().Split(NodeChangesRecorder.CanHandle);
-
-                if (otherEvents.Any())
-                {
-                    throw new UnprocessedEventsException(otherEvents);
-                }
+                IList<IDomainEvent> recordableEvents = node.DequeueDomainEvents()
+                    .Where(NodeChangesRecorder.CanHandle)
+                    .ToList();
 
                 await _changes.Record(recordableEvents, ct);
 

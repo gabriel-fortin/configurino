@@ -13,35 +13,31 @@ public sealed class ClearValuesHandler
     private readonly NodeLocator _locator;
     private readonly AccessGuard _access;
     private readonly IConfigNodeRepository _configNodes;
-    private readonly NodeChangesRecorder _changes;
+    private readonly NodeChangesRecorder _changesRecorder;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly EventDispatcher _eventDispatcher;
     private readonly TimeProvider _time;
 
     public ClearValuesHandler(
         NodeLocator locator,
         AccessGuard access,
         IConfigNodeRepository configNodes,
-        NodeChangesRecorder changes,
+        NodeChangesRecorder changesRecorder,
         IUnitOfWork unitOfWork,
-        EventDispatcher eventDispatcher,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(locator);
         ArgumentNullException.ThrowIfNull(access);
         ArgumentNullException.ThrowIfNull(configNodes);
-        ArgumentNullException.ThrowIfNull(changes);
+        ArgumentNullException.ThrowIfNull(changesRecorder);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(eventDispatcher);
         ArgumentNullException.ThrowIfNull(time);
 
         _locator = locator;
         _access = access;
         _configNodes = configNodes;
-        _changes = changes;
+        _changesRecorder = changesRecorder;
         _unitOfWork = unitOfWork;
         _time = time;
-        _eventDispatcher = eventDispatcher;
     }
 
     /// <returns>The version the node is at once the values have been cleared.</returns>
@@ -49,14 +45,14 @@ public sealed class ClearValuesHandler
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var node = await _locator.LoadConfigNode(command.Path, cancellationToken);
-        await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, cancellationToken);
-
-        var versionBefore = node.Version;
-        
         return await _unitOfWork.ExecuteAsync(
             async ct =>
             {
+                var node = await _locator.LoadConfigNode(command.Path, ct);
+                await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, ct);
+
+                int versionBefore = node.Version;
+
                 node.ClearValues(command.Keys, command.By, _time.GetUtcNow(), ChangeReason.Manual(command.Note));
 
                 if (node.Version == versionBefore)
@@ -65,19 +61,12 @@ public sealed class ClearValuesHandler
                 }
 
                 await _configNodes.Save(node, ct);
-                
-                (IList<IDomainEvent> recordableEvents, IList<IDomainEvent> otherEvents) =
-                    node.DequeueDomainEvents().Split(NodeChangesRecorder.CanHandle);
 
-                if (otherEvents.Any())
-                {
-                    throw new UnprocessedEventsException(otherEvents);
-                }
+                IList<IDomainEvent> recordableEvents = node.DequeueDomainEvents()
+                    .Where(NodeChangesRecorder.CanHandle)
+                    .ToList();
 
-                // KEY QUESTION
-                    // should we call Record() here explicitly? -> the handler gives an overview of the entire action
-                    // or allow the Event Dispatcher to do it? -> loose visibility of other related activities (but looser coupling)
-                await _changes.Record(recordableEvents, ct);
+                await _changesRecorder.Record(recordableEvents, ct);
 
                 return node.Version;
             },
