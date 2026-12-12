@@ -75,7 +75,8 @@ public sealed class RollbackHandler
                     throw new ChangeSetNotRollbackableException(command.Target);
                 }
 
-                EntryKey[] conflicts = entry.ValueChanges.Where(change => CurrentValueOf(node.TryGetValue(change.Key)) != change.Current)
+                EntryKey[] conflicts = entry.ValueChanges
+                    .Where(change => CurrentValueOf(node.TryGetValue(change.Key)) != change.Current)
                     .Select(change => change.Key)
                     .ToArray();
 
@@ -96,15 +97,8 @@ public sealed class RollbackHandler
                     .Select(change => change.Key)
                     .ToArray();
 
-                if (toRestore.Length > 0)
-                {
-                    node.SetValues(toRestore, command.By, now, reason);
-                }
-
-                if (toClear.Length > 0)
-                {
-                    node.ClearValues(toClear, command.By, now, reason);
-                }
+                node.SetValues(toRestore, command.By, now, reason);
+                node.ClearValues(toClear, command.By, now, reason);
 
                 if (node.Version == versionBefore)
                 {
