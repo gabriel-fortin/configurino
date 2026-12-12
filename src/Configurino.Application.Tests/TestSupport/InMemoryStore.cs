@@ -1,5 +1,6 @@
 using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Domain.Access.Events;
 using org.g14.Configurino.Domain.ChangeLog;
 using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
@@ -192,6 +193,13 @@ public sealed class InMemoryStore :
 
     // --- change log -----------------------------------------------------------------------------
 
+    public Task Append(ConfigChangeEntry entry, CancellationToken cancellationToken = default)
+    {
+        _changes.Add(entry);
+
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<ConfigChangeEntry>> GetChanges(
         NodeId nodeId,
         int limit,
@@ -210,6 +218,27 @@ public sealed class InMemoryStore :
 
     public Task<ConfigChangeEntry?> GetChangeSet(ChangeSetId id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_changes.FirstOrDefault(entry => entry.Id == id));
+
+    // --- access change log ----------------------------------------------------------------------
+
+    public Task Append(RoleSet change, CancellationToken cancellationToken = default)
+    {
+        _accessChanges.Add(change);
+
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<RoleSet>> IAccessChangeLog.GetChanges(
+        NodeId nodeId,
+        int limit,
+        int? beforeVersion,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RoleSet>>(
+            [.. _accessChanges
+                .Where(change => change.NodeId == nodeId)
+                .Where(change => beforeVersion is null || change.Version < beforeVersion)
+                .OrderByDescending(change => change.Version)
+                .Take(limit)]);
 
     // --- helpers --------------------------------------------------------------------------------
 

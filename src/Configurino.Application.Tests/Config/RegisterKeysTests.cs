@@ -1,6 +1,7 @@
 using org.g14.Configurino.Application.Config.RegisterKeys;
 using org.g14.Configurino.Application.Nodes;
 using org.g14.Configurino.Domain.ConfigTree;
+using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Config;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
 using org.g14.Configurino.Domain.Exceptions;
@@ -20,7 +21,7 @@ public class RegisterKeysTests
 
         await world.RegisterKeys.Handle(Declare(World.Declare("timeout", ValueKind.Integer)));
 
-        Assert.Single(world.Store.AllChanges);
+        Assert.Single(world.Store.AllChanges, entry => entry.Reason == ChangeReason.Registration);
     }
 
     [Fact]
@@ -38,21 +39,10 @@ public class RegisterKeysTests
     }
 
     [Fact]
-    public async Task A_conflict_is_retried_from_a_fresh_load_and_the_registration_goes_through()
+    public async Task A_conflict_is_reported()
     {
         var world = await World.WithBillingNode();
-        var repository = new FreshNodeRepository(conflicts: RegisterKeysHandler.MaxAttempts - 1);
-
-        await HandlerOver(world, repository).Handle(Declare(World.Declare("timeout", ValueKind.Integer)));
-
-        Assert.Equal(1, repository.SavedCount);
-    }
-
-    [Fact]
-    public async Task Conflicts_beyond_the_attempt_limit_are_reported()
-    {
-        var world = await World.WithBillingNode();
-        var repository = new FreshNodeRepository(conflicts: RegisterKeysHandler.MaxAttempts);
+        var repository = new FreshNodeRepository(conflicts: 1);
 
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
             HandlerOver(world, repository).Handle(Declare(World.Declare("timeout", ValueKind.Integer))));
@@ -74,7 +64,13 @@ public class RegisterKeysTests
     }
 
     private static RegisterKeysHandler HandlerOver(World world, IConfigNodeRepository repository) =>
-        new(new NodeLocator(world.Store, world.Store, repository), world.Guard, repository, world.Time);
+        new(
+            new NodeLocator(world.Store, world.Store, repository),
+            world.Guard,
+            repository,
+            world.NodeChanges,
+            world.Store,
+            world.Time);
 
     /// <summary>
     /// Hands out a node freshly loaded on every call, as a real database would, and throws a conflict on

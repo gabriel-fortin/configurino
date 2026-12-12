@@ -8,6 +8,7 @@ using org.g14.Configurino.Application.Config.GetValue;
 using org.g14.Configurino.Application.Config.RegisterKeys;
 using org.g14.Configurino.Application.Config.Rollback;
 using org.g14.Configurino.Application.Config.SetValues;
+using org.g14.Configurino.Application.History;
 using org.g14.Configurino.Application.History.GetChangeHistory;
 using org.g14.Configurino.Application.History.GetChangeSet;
 using org.g14.Configurino.Application.Nodes;
@@ -44,20 +45,22 @@ public sealed class World
         Guard = new AccessGuard(Store, Store);
 
         var locator = new NodeLocator(Store, Store, Store);
+        NodeChanges = new NodeChangesRecorder(Store);
+        var accessChanges = new AccessChangesRecorder(Store);
 
-        EnsureRoot = new EnsureRootHandler(Store, Store, Time);
-        CreateGroupingNode = new CreateGroupingNodeHandler(locator, Guard, Store, Time);
-        CreateConfigNode = new CreateConfigNodeHandler(locator, Guard, Store, Time);
+        EnsureRoot = new EnsureRootHandler(Store, Store, accessChanges, Store, Time);
+        CreateGroupingNode = new CreateGroupingNodeHandler(locator, Guard, Store, Store, Time);
+        CreateConfigNode = new CreateConfigNodeHandler(locator, Guard, Store, NodeChanges, Store, Time);
         GetChildren = new GetChildrenHandler(locator, Guard, Store);
-        RegisterKeys = new RegisterKeysHandler(locator, Guard, Store, Time);
-        SetValues = new SetValuesHandler(locator, Guard, Store, Time);
-        ClearValues = new ClearValuesHandler(locator, Guard, Store, Time);
-        Rollback = new RollbackHandler(locator, Guard, Store, Store, Time);
+        RegisterKeys = new RegisterKeysHandler(locator, Guard, Store, NodeChanges, Store, Time);
+        SetValues = new SetValuesHandler(locator, Guard, Store, NodeChanges, Store, Time);
+        ClearValues = new ClearValuesHandler(locator, Guard, Store, NodeChanges, Store, Time);
+        Rollback = new RollbackHandler(locator, Guard, Store, Store, NodeChanges, Store, Time);
         GetConfigSnapshot = new GetConfigSnapshotHandler(locator, Guard);
         GetValue = new GetValueHandler(locator, Guard);
         GetChangeHistory = new GetChangeHistoryHandler(locator, Guard, Store);
         GetChangeSet = new GetChangeSetHandler(locator, Guard, Store);
-        SetRole = new SetRoleHandler(locator, Guard, Store, Time);
+        SetRole = new SetRoleHandler(locator, Guard, Store, accessChanges, Store, Time);
         GetAccessList = new GetAccessListHandler(locator, Guard, Store, Store);
         GetEffectiveRights = new GetEffectiveRightsHandler(locator, Guard);
     }
@@ -67,6 +70,8 @@ public sealed class World
     public FixedTimeProvider Time { get; }
 
     public AccessGuard Guard { get; }
+
+    public NodeChangesRecorder NodeChanges { get; }
 
     public EnsureRootHandler EnsureRoot { get; }
 

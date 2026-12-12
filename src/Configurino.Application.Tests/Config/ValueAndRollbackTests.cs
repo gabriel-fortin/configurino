@@ -162,7 +162,7 @@ public class ValueAndRollbackTests
         var secondPage = await world.GetChangeHistory.Handle(
             new GetChangeHistoryQuery(World.Billing, World.Human, 5, firstPage[0].Id));
 
-        Assert.Equal(2, secondPage.Count); // the first assignment and the registration
+        Assert.Equal(3, secondPage.Count); // the first assignment, the registration and the creation
         Assert.True(firstPage[0].NodeVersion > secondPage[0].NodeVersion);
     }
 }
