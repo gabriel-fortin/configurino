@@ -13,6 +13,7 @@ Immediate TODOs (ignore if you're AI):
 - [ ]  Client library
   + [ ]  Get an entire config from a location in the tree
   + [ ]  integrate with `IConfiguration`
+  + [ ]  allow various fallback strategies - if cannot retrieve remote values: use last value (cached from remote) or use original value from appsettings
 - [ ]  Core logic for tree of groups and configs
 - [ ]  Web app for editing configs
 - [ ]  Authentication using AD (for humans) and API keys (for client applications)

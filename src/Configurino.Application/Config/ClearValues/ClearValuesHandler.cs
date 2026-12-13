@@ -3,6 +3,7 @@ using org.g14.Configurino.Application.History;
 using org.g14.Configurino.Application.Nodes;
 using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.Repositories;
 
@@ -48,7 +49,7 @@ public sealed class ClearValuesHandler
         return await _unitOfWork.ExecuteAsync(
             async ct =>
             {
-                var node = await _locator.LoadConfigNode(command.Path, ct);
+                ConfigNode node = await _locator.LoadConfigNode(command.Path, ct);
                 await _access.Demand(command.By, node.Id, command.Path, NodeRight.EditValues, ct);
 
                 int versionBefore = node.Version;
