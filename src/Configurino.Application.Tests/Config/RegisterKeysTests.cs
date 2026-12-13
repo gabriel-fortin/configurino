@@ -39,18 +39,6 @@ public class RegisterKeysTests
     }
 
     [Fact]
-    public async Task A_conflict_is_reported()
-    {
-        var world = await World.WithBillingNode();
-        var repository = new FreshNodeRepository(conflicts: 1);
-
-        await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
-            HandlerOver(world, repository).Handle(Declare(World.Declare("timeout", ValueKind.Integer))));
-
-        Assert.Equal(0, repository.SavedCount);
-    }
-
-    [Fact]
     public async Task Registering_on_a_config_node_that_does_not_exist_fails_instead_of_creating_it()
     {
         var world = await World.WithBillingNode();
@@ -71,37 +59,4 @@ public class RegisterKeysTests
             world.NodeChanges,
             world.Store,
             world.Time);
-
-    /// <summary>
-    /// Hands out a node freshly loaded on every call, as a real database would, and throws a conflict on
-    /// the first few saves.
-    /// </summary>
-    private sealed class FreshNodeRepository(int conflicts) : IConfigNodeRepository
-    {
-        private int _remainingConflicts = conflicts;
-
-        public int SavedCount { get; private set; }
-
-        public Task<ConfigNode?> Find(NodeId id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ConfigNode?>(
-                GroupingNode.CreateRoot(World.Human, World.Start)
-                    .CreateChildConfig(World.Name("billing"), World.Human, World.Start));
-
-        public Task Add(ConfigNode node, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Save(ConfigNode node, CancellationToken cancellationToken = default)
-        {
-            if (_remainingConflicts > 0)
-            {
-                _remainingConflicts--;
-
-                throw new ConcurrencyConflictException(node.Id, node.Version - 1, node.Version);
-            }
-
-            SavedCount++;
-
-            return Task.CompletedTask;
-        }
-    }
 }

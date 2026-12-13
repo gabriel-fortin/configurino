@@ -69,10 +69,6 @@ public sealed class SetRoleHandler
                 {
                     await _accessLists.Add(list, ct);
                 }
-                else
-                {
-                    await _accessLists.Save(list, ct);
-                }
 
                 IEnumerable<IDomainEvent> recorded =
                     list.DequeueDomainEvents().Where(AccessChangesRecorder.CanHandle);

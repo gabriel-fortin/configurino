@@ -65,8 +65,6 @@ public sealed class SetValuesHandler
                     return node.Version;
                 }
 
-                await _configNodes.Save(node, ct);
-
                 IList<IDomainEvent> recordableEvents = node.DequeueDomainEvents()
                     .Where(NodeChangesRecorder.CanHandle)
                     .ToList();

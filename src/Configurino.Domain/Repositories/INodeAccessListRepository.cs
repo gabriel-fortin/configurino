@@ -26,10 +26,4 @@ public interface INodeAccessListRepository
     /// two first grants at the same moment is exactly what this catches.
     /// </remarks>
     Task Add(NodeAccessList list, CancellationToken cancellationToken = default);
-
-    /// <summary>Saves a changed list.</summary>
-    /// <remarks>
-    /// Throws <see cref="Exceptions.ConcurrencyConflictException"/> when the stored version has moved on.
-    /// </remarks>
-    Task Save(NodeAccessList list, CancellationToken cancellationToken = default);
 }

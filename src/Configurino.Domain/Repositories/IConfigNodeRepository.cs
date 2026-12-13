@@ -18,12 +18,4 @@ public interface IConfigNodeRepository
     /// <see cref="Exceptions.NodeNameAlreadyUsedException"/> if a sibling already has that name.
     /// </summary>
     Task Add(ConfigNode node, CancellationToken cancellationToken = default);
-
-    /// <summary>Saves a changed config node.</summary>
-    /// <remarks>
-    /// Throws <see cref="Exceptions.ConcurrencyConflictException"/> when the stored version has moved on.
-    /// Registering keys is idempotent, so retrying the whole load-apply-save is the right response — which
-    /// matters when a fleet of pods deploys at once.
-    /// </remarks>
-    Task Save(ConfigNode node, CancellationToken cancellationToken = default);
 }

@@ -77,13 +77,6 @@ public sealed class InMemoryStore :
         return Task.CompletedTask;
     }
 
-    public Task Save(ConfigNode node, CancellationToken cancellationToken = default)
-    {
-        SaveCalls++;
-
-        return Task.CompletedTask;
-    }
-
     Task<NodeAccessList?> INodeAccessListRepository.Find(NodeId nodeId, CancellationToken cancellationToken) =>
         Task.FromResult(_accessLists.GetValueOrDefault(nodeId));
 
@@ -104,8 +97,6 @@ public sealed class InMemoryStore :
 
         return Task.CompletedTask;
     }
-
-    public Task Save(NodeAccessList list, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     // --- directory ------------------------------------------------------------------------------
 

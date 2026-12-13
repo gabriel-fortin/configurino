@@ -64,8 +64,6 @@ public sealed class RegisterKeysHandler
                     return node.Version;
                 }
 
-                await _configNodes.Save(node, ct);
-
                 IEnumerable<IDomainEvent> recorded =
                     node.DequeueDomainEvents().Where(NodeChangesRecorder.CanHandle);
 

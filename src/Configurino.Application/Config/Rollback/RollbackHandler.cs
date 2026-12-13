@@ -105,8 +105,6 @@ public sealed class RollbackHandler
                     return node.Version;
                 }
 
-                await _configNodes.Save(node, ct);
-
                 List<IDomainEvent> recorded = node.DequeueDomainEvents()
                     .Where(NodeChangesRecorder.CanHandle)
                     .ToList();
