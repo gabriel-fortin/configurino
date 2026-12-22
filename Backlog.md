@@ -122,4 +122,8 @@ we're building the domain layer of a DDD project. The project's goal is to hold 
 
 todo (maybe): check that nodes have a 'fullpath'; check that newly created nodes get the 'fullpath' set  
 todo: We might want Grouping Nodes to have a collection of child nodes' ids. Or might find them by parentId. To be seen
-todo: Investigate the 'outbox', probably not needed
+todo: Should the creation of a grouping node result in an audit entry?
+todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might be skipped or invariants not maintained.
+todo: address "No expected version on person edits" from README's Known Gaps
+todo: when close to testing: implement a NoOpAccessGuard and remove ignoreAccessChecks param from the proper AccessGuard
+

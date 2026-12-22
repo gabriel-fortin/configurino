@@ -15,7 +15,6 @@ public sealed class EnsureRootHandler
     private readonly AccessChangesRecorder _changes;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _time;
-    private readonly List<AggregateRoot> _touchedAggregates = [];
 
     public EnsureRootHandler(
         IGroupingNodeRepository groupingNodes,
@@ -67,7 +66,6 @@ public sealed class EnsureRootHandler
         }
 
         GroupingNode root = GroupingNode.CreateRoot(command.By, _time.GetUtcNow());
-        _touchedAggregates.Add(root);
 
         try
         {
@@ -93,7 +91,6 @@ public sealed class EnsureRootHandler
 
         NodeAccessList list = NodeAccessList.For(NodeId.Root);
         list.SetRole(command.By, Role.Owner, command.By, _time.GetUtcNow());
-        _touchedAggregates.Add(list);
 
         try
         {

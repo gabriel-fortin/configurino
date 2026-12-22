@@ -36,7 +36,7 @@ public sealed class GroupingNode : AggregateRoot
     public bool IsRoot => ParentId is null;
 
     /// <summary>
-    /// Creates the grouping node that exists by default. Its id is fixed, so a Service layer that calls
+    /// Creates the grouping node that exists by default. Its id is fixed, so the Application layer calling
     /// this whenever it finds no root ends up with exactly one however many times it runs.
     /// </summary>
     public static GroupingNode CreateRoot(ActorId by, DateTimeOffset at)

@@ -51,10 +51,9 @@ public sealed class RegisterKeysHandler
         return await _unitOfWork.ExecuteAsync(
             async ct =>
             {
-                NodeId nodeId = await _locator.ResolveConfigId(command.Path, ct);
-                await _access.Demand(command.By, nodeId, command.Path, NodeRight.RegisterKeys, ct);
-
                 ConfigNode node = await _locator.LoadConfigNode(command.Path, ct);
+                await _access.Demand(command.By, node.Id, command.Path, NodeRight.RegisterKeys, ct);
+
                 int versionBefore = node.Version;
 
                 node.RegisterKeys(command.Keys, command.By, _time.GetUtcNow());

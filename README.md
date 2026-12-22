@@ -25,14 +25,14 @@ The following node types can exist in the tree:
 # [tech] File organisation in ConfigTree/
 ```
   ConfigTree/
-  ├── GroupingNode.cs          the two aggregate roots stay at the top,
-  ├── ConfigNode.cs            where you can't miss them
+  ├── GroupingNode.cs          |the two aggregate roots stay at the top,
+  ├── ConfigNode.cs            |where you can't miss them
   ├── ConfigSnapshot.cs        what ConfigNode hands a client (+ ConfigKeyView)
   │
   ├── Nodes/                   identity and addressing, shared by both aggregates
   │   └ ...
   │
-  ├── Keys/                    what a config node is made of
+  ├── Config/                  what a config node is made of
   │   ├── KeyDeclaration.cs    registration input
   │   ├── KeyAssignment.cs     edit input
   │   ├── KeyReadResult.cs     read output
