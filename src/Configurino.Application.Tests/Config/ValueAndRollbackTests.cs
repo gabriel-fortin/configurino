@@ -45,15 +45,16 @@ public class ValueAndRollbackTests
     }
 
     [Fact]
-    public async Task Setting_the_value_it_already_has_saves_nothing()
+    public async Task Setting_the_value_it_already_has_changes_nothing()
     {
         var world = await WithKeys();
-        await Set(world, "host", "db1");
-        var saves = world.Store.SaveCalls;
+        int version = await Set(world, "host", "db1");
+        int changesBefore = world.Store.AllChanges.Count;
 
-        await Set(world, "host", "db1");
+        int versionAgain = await Set(world, "host", "db1");
 
-        Assert.Equal(saves, world.Store.SaveCalls);
+        Assert.Equal(version, versionAgain);
+        Assert.Equal(changesBefore, world.Store.AllChanges.Count);
     }
 
     [Fact]

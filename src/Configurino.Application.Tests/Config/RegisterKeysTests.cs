@@ -25,17 +25,17 @@ public class RegisterKeysTests
     }
 
     [Fact]
-    public async Task Registering_the_same_keys_again_saves_nothing()
+    public async Task Registering_the_same_keys_again_changes_nothing()
     {
         var world = await World.WithBillingNode();
-        var command = Declare(World.Declare("timeout", ValueKind.Integer));
-        var version = await world.RegisterKeys.Handle(command);
-        var savesBefore = world.Store.SaveCalls;
+        RegisterKeysCommand command = Declare(World.Declare("timeout", ValueKind.Integer));
+        int version = await world.RegisterKeys.Handle(command);
+        int changesBefore = world.Store.AllChanges.Count;
 
-        var versionAgain = await world.RegisterKeys.Handle(command);
+        int versionAgain = await world.RegisterKeys.Handle(command);
 
         Assert.Equal(version, versionAgain);
-        Assert.Equal(savesBefore, world.Store.SaveCalls);
+        Assert.Equal(changesBefore, world.Store.AllChanges.Count);
     }
 
     [Fact]

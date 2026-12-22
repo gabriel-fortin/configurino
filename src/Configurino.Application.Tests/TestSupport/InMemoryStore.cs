@@ -31,8 +31,6 @@ public sealed class InMemoryStore :
     private readonly List<ConfigChangeEntry> _changes = [];
     private readonly List<RoleSet> _accessChanges = [];
 
-    public int SaveCalls { get; private set; }
-
     public IReadOnlyList<ConfigChangeEntry> AllChanges => _changes;
 
     /// <summary>The grant and revoke events of every access list stored, in the order they were recorded.</summary>
