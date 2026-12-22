@@ -49,7 +49,7 @@ The following node types can exist in the tree:
 
 The current decision is for all changes made in a handler (use case) to happen within a single unit of work. 
 This means that changes withing aggregates are committed to storage in an all-or-nothing fashion 
-(assuming that the underlying storage mechanism allows it, e.g. SQL server).
+(assuming that the underlying storage mechanism allows it, e.g. SQL server via EF Core).
 
 Domain events produced by aggregates are generally not handled in any way. They are available to 
 an Application layer handlers if it needs them for its own business logic.
@@ -57,6 +57,16 @@ an Application layer handlers if it needs them for its own business logic.
 If this project grows (either in terms of code quantity or the expected throughput) then it might become 
 necessary to handle changes to each changed aggregate in a separate unit of work. To avoid data loss 
 on app crash, to-be-handled events/changes might need to be persisted (e.g. SQL table or Hangfire).
+
+
+### Saving changes and detecting concurrent writes
+
+Repositories have `Find` and `Add`, but no `Save`/`Update`. The unit of work keeps track of every aggregate
+loaded or added inside it, and writes the changed ones when it commits.
+
+A changed aggregate is written only if storage still holds the `Version` it was loaded at; otherwise the
+commit fails with `ConcurrencyConflictException`. The EF Core's `.IsRowVersion()` method allows 
+to do that for SQL Server.
 
 
 # [tech] Known gaps

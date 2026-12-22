@@ -7,6 +7,7 @@ Immediate TODOs (ignore if you're AI):
 - (to consider) Remove the retires and let the client decide if they want to retry.
 - Rename `NodeAccessList.For` to `NodeAccessList.CreateFor` to make it clearer it creates a new one and doesn't find an existing one
 - (maybe) Have a `INodeAccessListRepository.SaveOrUpdate` instead of separate `Save` and `Add` (only if it doesn't make it more difficult with EF Core)
+- mention (in README probably) that the Application layer contains use cases (as handlers)
 
 # Goals
 
@@ -123,7 +124,11 @@ we're building the domain layer of a DDD project. The project's goal is to hold 
 todo (maybe): check that nodes have a 'fullpath'; check that newly created nodes get the 'fullpath' set  
 todo: We might want Grouping Nodes to have a collection of child nodes' ids. Or might find them by parentId. To be seen
 todo: Should the creation of a grouping node result in an audit entry?
-todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might be skipped or invariants not maintained.
+todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
+    be skipped or invariants not maintained.
 todo: address "No expected version on person edits" from README's Known Gaps
 todo: when close to testing: implement a NoOpAccessGuard and remove ignoreAccessChecks param from the proper AccessGuard
-
+todo: Any other value objects (in addition to ConfigEntry) should be made internal?
+TODO: In .Domain and .Application we cannot rely on the `Version` prop having the value we set; it will be set by the 
+    database. Therefore, we should not return it (unless re-read from the database)
+    Careful: are we introducing a SQL Server-specific requirement/quirk?
