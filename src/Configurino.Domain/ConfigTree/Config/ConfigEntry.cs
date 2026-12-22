@@ -11,7 +11,7 @@ namespace org.g14.Configurino.Domain.ConfigTree.Config;
 /// <see cref="ConfigNode"/>, which is the single thing allowed to move them between states — every
 /// change there goes through one code path, so a change can never be applied without being recorded.
 /// </remarks>
-public sealed class ConfigEntry
+internal sealed class ConfigEntry
 {
     public ConfigEntry(EntryKey name, ValueKind kind, ChangeStamp declaredAt)
     {
