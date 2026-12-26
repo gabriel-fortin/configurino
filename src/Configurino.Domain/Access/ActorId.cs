@@ -15,7 +15,7 @@ public sealed record ActorId
 {
     public const int MaxLength = 200;
 
-    private ActorId(string value) => Value = value;
+    private ActorId(string value) => Value = value.ToLowerInvariant();
 
     public string Value { get; }
 
