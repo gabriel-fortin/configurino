@@ -12,9 +12,11 @@ Immediate TODOs (ignore if you're AI):
 # Goals
 
 - [ ]  Client library
-  + [ ]  Get an entire config from a location in the tree
-  + [ ]  integrate with `IConfiguration`
+  + [ ]  Registers which config keys can be set remotely (this is explicit for security reasons; developer has to choose wisely)
+  + [ ]  Gets values for all registered config keys from a location in the tree of configs
+  + [ ]  client can set min and max values for any registered setting
   + [ ]  allow various fallback strategies - if cannot retrieve remote values: use last value (cached from remote) or use original value from appsettings
+  + [ ]  integrate with `IConfiguration`
 - [ ]  Core logic for tree of groups and configs
 - [ ]  Web app for editing configs
 - [ ]  Authentication using AD (for humans) and API keys (for client applications)
@@ -127,8 +129,16 @@ todo: Should the creation of a grouping node result in an audit entry?
 todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
     be skipped or invariants not maintained.
 todo: address "No expected version on person edits" from README's Known Gaps
+todo: the "A rollback mixing restored and cleared keys produces two change sets" Known Gap needs investigating. 
+    Does it still produce two change sets?
+        + remove .ClearValues, extend .SetValues to accept an "unset" flag/value or something similar
 todo: when close to testing: implement a NoOpAccessGuard and remove ignoreAccessChecks param from the proper AccessGuard
 todo: Any other value objects (in addition to ConfigEntry) should be made internal?
 TODO: In .Domain and .Application we cannot rely on the `Version` prop having the value we set; it will be set by the 
     database. Therefore, we should not return it (unless re-read from the database)
     Careful: are we introducing a SQL Server-specific requirement/quirk?
+todo: (optimisation) `.Resolve`, `.GetAncestry` and other methods might result in multiple database calls
+    which maybe could be avoided
+todo: add logging, for example:
+        + warnings on concurrency exception (it's a useful indicator if we start seeing many of those in the logs)
+        + warnings on UoW commits failing because of user (another indicator of when improvements can be made)

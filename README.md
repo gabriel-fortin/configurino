@@ -43,6 +43,17 @@ The following node types can exist in the tree:
 ```
 
 
+# Security
+
+Only config keys selected by the (developer of the) client application are registered in the service. 
+This allows to minimise damage in the case of the service's compromise. The developer has to decide 
+which config keys can be safely set from outside – i.e. which keys will not cause too much damage if 
+set by an attacker. 
+In particular, keys holding secrets should be avoided. Although selecting one is not the same as 
+leaking that secret, it opens the way for a brute-force attack.
+An additional mitigation lies in the possibility to set minimal and maximal values for a key.
+
+
 # [tech] Design decisions
 
 ### Unit of work boundary
@@ -95,3 +106,5 @@ Things the domain and application layers deliberately leave open for now:
 - **A rollback mixing restored and cleared keys produces two change sets.** The domain has no operation that
   sets some keys and clears others as one change, so both are applied and saved atomically in one `Save`,
   but they appear as two history entries sharing the same rollback reason.
+- (A2 from swirling puppy) **When writes happen is not defined.** `EnsureRootHandler` catches exceptions
+  from `Add` as if the write happens right away.
