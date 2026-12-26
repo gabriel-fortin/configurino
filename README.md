@@ -1,5 +1,84 @@
 A remote configuration system.
 
+
+# How this service works
+
+Two kinds of actors use the service, and they divide the work between them:
+
+- a **client application** decides which config keys exist and what type each one holds, and reads
+  their values
+- a **person** decides what values those keys hold, manages permissions on nodes
+
+A typical flow:
+
+1. A person creates a config node for a service, for example `website A / service 1`.
+2. The person gives the service's application the `ClientApp` role on that node.
+3. When the application starts, it registers its keys. For example, `logging:level` holds a string and
+   `feature_alpha` holds a boolean.
+4. A person sets values for those keys.
+5. The application reads the whole configuration and keeps checking for changes.
+
+The service does not treat people and applications differently. Both are referred to as an actor. 
+What an actor can do depends only on the role it has on a node (see "Roles" below).
+
+### What a client application can do
+
+- **Register its keys.** The application sends a list of selected keys, each with a type: string,
+  integer (64-bit) or boolean. Key names are case-insensitive. They can hold letters, digits, `.`, `:`,
+  `_` and `-`, so names like `db.pool.size` or `Logging:Level` work as they are. Each registration is
+  compared with what is already registered:
+  - a new key is added, with no value
+  - a key that is no longer declared is kept but marked **obsolete**. An older version of the application
+    may still be running and reading it. Its value is kept, but nobody can change it.
+  - an obsolete key that is declared again becomes active, with the value it had
+  - a key declared with a different type takes the new type and **loses its value**, so a value of the
+    wrong type is never served. A registration can only clear a value in this way.
+
+  Registering the same keys again changes nothing and leaves no trace in the history. Many instances of
+  an application can safely register every time they start.
+- **Read the whole configuration** in a node in one request. It gets every key, including obsolete ones, with its
+  type, status and value, plus who last changed it and when. It also gets a version number. Sending the
+  version back next time gets a short "not modified" answer if nothing has changed, so checking often is
+  cheap.
+- **Read a single key.** The answer says whether the key is unknown (never registered), registered but
+  not set, or set to a value.
+
+A client application cannot set values, see the change history or browse the tree.
+
+### What a person can do
+
+What a person can do depends on their role:
+
+- **Browse the tree**: see what each node holds.
+- **Read a configuration**, the same way an application does.
+- **Set and clear values** of registered, active keys. A value must have the key's type. Several keys
+  can be changed together as one change, with an optional note saying why. Saving without changing
+  anything records nothing.
+- **Read the change history** of a config node, and **roll back** a past change (see "Change history"
+  below).
+- **Create grouping and config nodes** under a grouping node. Allows to build a tree of configs
+- **Manage permissions**: see who has which role on a node, and give or change roles.
+- **See their own rights** on a node, so a screen can offer only the actions that are allowed.
+
+A person cannot add, remove or retype keys. Only the client application's registration can change them.
+
+### Roles
+
+A role is given on a node, and it also applies to everything below that node.
+
+| Role        | Browse | Read config | Read history | Edit values | Create nodes | Manage permissions | Register keys |
+|-------------|:------:|:-----------:|:------------:|:-----------:|:------------:|:------------------:|:-------------:|
+| `Reader`    |   ✓    |      ✓      |      ✓       |             |              |                    |               |
+| `Editor`    |   ✓    |      ✓      |      ✓       |      ✓      |              |                    |               |
+| `Owner`     |   ✓    |      ✓      |      ✓       |      ✓      |      ✓       |         ✓          |               |
+| `ClientApp` |        |      ✓      |              |             |              |                    |       ✓       |
+
+`NoAccess` removes a role given on a node. Rights from roles given higher up the tree still apply.
+
+On a fresh installation, the first actor to use the service becomes `Owner` of the whole tree. 
+Therefore it's important that a human makes this first call by opening the web admin site.
+
+
 # How configuration is organised
 
 Configurations are kept in a tree where they can be grouped. 'Grouping' nodes are used for
@@ -52,6 +131,50 @@ set by an attacker.
 In particular, keys holding secrets should be avoided. Although selecting one is not the same as 
 leaking that secret, it opens the way for a brute-force attack.
 An additional mitigation lies in the possibility to set minimal and maximal values for a key.
+
+
+# Change history (audit)
+
+Every change to a config node is recorded, so you can always tell who changed what, when, and why.
+
+Changes are recorded in change sets. A change set holds everything one operation changed. A person who
+edits five keys and presses save makes one change set. Each one records:
+
+- who made the change (a person, or a client application registering its keys)
+- when it was made, and the version of the node it produced
+- why it was made: a manual edit (with an optional note), a rollback, a key registration, or the node's
+  creation
+- every value that changed, with its old and new value (or "not set")
+- for a registration, every key that was added, made obsolete, brought back, or given a new type, and
+  any values that a type change cleared
+
+A history is never edited. Nothing is changed or removed after it is written. A change is recorded in the
+same transaction as the change itself, so a change cannot happen without being recorded. A history belongs
+to the node itself, not to its path, so it stays with the node whatever the node is later called.
+
+The history of a config node is read newest first, one page at a time (up to 500 change sets per page).
+You can also open a single change set. Reading the history needs the `ReadHistory` right, which the
+`Reader`, `Editor` and `Owner` roles have.
+
+### Rolling back
+
+A change set made by a person can be rolled back. The rollback puts each key back to the value it had
+before that change, and clears the keys that had no value then. A rollback is a new change set with the
+reason "rollback of <change set>", so the history shows the undo and keeps the original change. A
+rollback needs the `EditValues` right.
+
+A rollback is refused when:
+
+- any of its keys was changed again later. Putting the old value back would silently overwrite the later
+  edit.
+- the change set changed the keys themselves (a registration). The client application owns which keys
+  exist, so a person cannot undo that.
+
+### Permission changes
+
+Every role given on a node is recorded too. The record holds who received it, the role they had before
+and the role they have now, who gave it, and when. Like value changes, permission changes are recorded in
+the same transaction as the change. There is no way to read them back yet (see "Known gaps").
 
 
 # [tech] Design decisions
