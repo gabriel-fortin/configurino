@@ -78,7 +78,7 @@ public sealed class ConfigNode : AggregateRoot
     /// why it is reported separately in the event it raises.
     /// <para>
     /// Idempotent: registering the same schema twice changes nothing the second time, raises no event and
-    /// does not bump the version, so a fleet of pods redeploying does not fill the audit trail with noise.
+    /// does not bump the version, so a fleet of instances redeploying does not fill the audit trail with noise.
     /// </para>
     /// </remarks>
     public void RegisterKeys(IReadOnlyCollection<KeyRegistration> declarations, ActorId registrant, DateTimeOffset at)

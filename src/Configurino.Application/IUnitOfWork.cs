@@ -7,19 +7,14 @@ namespace org.g14.Configurino.Application;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What a repository must not do on its own: a change and the audit entry describing it are two
-/// aggregates, and the only honest way to say "both or neither" is to say it at the use case, where the
-/// reason for pairing them is known.
-/// </para>
-/// <para>
 /// An exception out of the work abandons the whole unit — nothing it wrote is kept. That is what lets a
 /// caller catch <see cref="ConcurrencyConflictException"/> and start the whole load-apply-save
 /// again from what is stored now.
 /// </para>
 /// <para>
-/// <b>Tracking.</b> Every aggregate loaded through a repository's <c>Find</c> inside the work, and every one
+/// <b>Tracking.</b> Every aggregate either loaded through a repository's <c>Find</c> inside the work, or
 /// handed to a repository's <c>Add</c>, belongs to the unit. Repositories have no update method: whatever the
-/// work changes on a loaded aggregate is written when the unit commits, after the work returns. Entries
+/// work changes on a loaded aggregate is written when the unit commits, after the work returns. E.g. entries
 /// appended to <c>IConfigChangeLog</c> or <c>IAccessChangeLog</c> in the same unit commit together with them.
 /// </para>
 /// <para>
