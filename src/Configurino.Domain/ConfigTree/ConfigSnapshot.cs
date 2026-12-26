@@ -56,6 +56,7 @@ public sealed class ConfigKeyView
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(lastChange);
         EnumArgumentOutOfRangeException.ThrowIfOutOfRange(kind, nameof(kind));
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(status, nameof(status));
 
         Name = name;
         Kind = kind;
