@@ -1,4 +1,5 @@
 using org.g14.Configurino.Domain.ConfigTree.Changes;
+using org.g14.Configurino.Domain.Exceptions;
 
 namespace org.g14.Configurino.Domain.ConfigTree.Config;
 
@@ -17,6 +18,7 @@ internal sealed class ConfigEntry
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(declaredAt);
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(kind, nameof(kind));
 
         Name = name;
         Kind = kind;
@@ -60,6 +62,7 @@ internal sealed class ConfigEntry
     public void ChangeKind(ValueKind kind, ChangeStamp stamp)
     {
         ArgumentNullException.ThrowIfNull(stamp);
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(kind, nameof(kind));
 
         Kind = kind;
         Value = null;

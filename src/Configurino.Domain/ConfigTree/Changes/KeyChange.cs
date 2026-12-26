@@ -1,4 +1,5 @@
 using org.g14.Configurino.Domain.ConfigTree.Config;
+using org.g14.Configurino.Domain.Exceptions;
 
 namespace org.g14.Configurino.Domain.ConfigTree.Changes;
 
@@ -8,6 +9,8 @@ public sealed record KeyChange
     private KeyChange(EntryKey key, KeyChangeType change, ValueKind? previousKind, ValueKind newKind)
     {
         ArgumentNullException.ThrowIfNull(key);
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(previousKind, nameof(previousKind));
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(newKind, nameof(newKind));
 
         Key = key;
         Change = change;

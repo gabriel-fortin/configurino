@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Config;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
+using org.g14.Configurino.Domain.Exceptions;
 
 namespace org.g14.Configurino.Domain.ConfigTree;
 
@@ -54,6 +55,7 @@ public sealed class ConfigKeyView
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(lastChange);
+        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(kind, nameof(kind));
 
         Name = name;
         Kind = kind;

@@ -98,6 +98,7 @@ public sealed class ConfigNode : AggregateRoot
         foreach (var declaration in declarations)
         {
             ArgumentNullException.ThrowIfNull(declaration);
+            EnumArgumentOutOfRangeException.ThrowIfOutOfRange(declaration.Kind, nameof(declaration.Kind));
 
             if (!declared.TryAdd(declaration.Name, declaration.Kind))
             {
