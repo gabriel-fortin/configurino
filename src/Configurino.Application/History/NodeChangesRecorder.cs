@@ -6,11 +6,10 @@ using org.g14.Configurino.Domain.Repositories;
 namespace org.g14.Configurino.Application.History;
 
 /// <summary>
-/// Turns the events a config node raised into history entries and appends them.
+/// Turns the events a node raised into history entries and appends them to the changes' log.
 /// </summary>
 /// <remarks>
-/// The one place that knows which event becomes which entry. A handler calls it inside the unit of work
-/// it saved the node in, so the change and the record of it commit together.
+/// The one place that knows which event becomes which entry.
 /// </remarks>
 public sealed class NodeChangesRecorder
 {
@@ -24,10 +23,10 @@ public sealed class NodeChangesRecorder
     }
 
     /// <summary>
-    /// Whether an event belongs in a config node's history, so a caller can hand over only those.
+    /// Whether an event belongs in a node's history, so a caller can hand over only those.
     /// </summary>
     public static bool CanHandle(IDomainEvent domainEvent) =>
-        domainEvent is ConfigValuesChanged or ConfigKeysRegistered or ConfigNodeCreated;
+        domainEvent is ConfigValuesChanged or ConfigKeysRegistered or ConfigNodeCreated or GroupingNodeCreated;
 
     /// <remarks>
     /// Refuses an event it cannot map rather than silently skipping it.
@@ -42,10 +41,11 @@ public sealed class NodeChangesRecorder
             {
                 ConfigValuesChanged changed => ConfigChangeEntry.From(changed),
                 ConfigKeysRegistered registered => ConfigChangeEntry.From(registered),
-                ConfigNodeCreated created => ConfigChangeEntry.From(created),
+                ConfigNodeCreated configCreated => ConfigChangeEntry.From(configCreated),
+                GroupingNodeCreated groupingCreated => ConfigChangeEntry.From(groupingCreated),
                 // throw rather than leaving a hole in the audit trail that nothing points at
                 _ => throw new ArgumentException(
-                    $"{domainEvent.GetType().Name} does not belong in a config node's history.",
+                    $"{domainEvent.GetType().Name} does not belong in a node's history.",
                     nameof(events)),
             };
 

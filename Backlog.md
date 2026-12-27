@@ -125,7 +125,6 @@ we're building the domain layer of a DDD project. The project's goal is to hold 
 
 todo (maybe): check that nodes have a 'fullpath'; check that newly created nodes get the 'fullpath' set  
 todo: We might want Grouping Nodes to have a collection of child nodes' ids. Or might find them by parentId. To be seen
-todo: Should the creation of a grouping node result in an audit entry?
 todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
     be skipped or invariants not maintained.
 todo: address "No expected version on person edits" from README's Known Gaps
@@ -142,3 +141,5 @@ todo: (optimisation) `.Resolve`, `.GetAncestry` and other methods might result i
 todo: add logging, for example:
         + warnings on concurrency exception (it's a useful indicator if we start seeing many of those in the logs)
         + warnings on UoW commits failing because of user (another indicator of when improvements can be made)
+todo: Add a use case for reading a Grouping Node history (similar to reading Config node history?)
+todo: When Grouping Node gets more modifying methods, those would need to results in change history records

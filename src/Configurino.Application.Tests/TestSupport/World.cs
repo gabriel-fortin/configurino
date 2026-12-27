@@ -49,7 +49,7 @@ public sealed class World
         var accessChanges = new AccessChangesRecorder(Store);
 
         EnsureRoot = new EnsureRootHandler(Store, Store, accessChanges, Store, Time);
-        CreateGroupingNode = new CreateGroupingNodeHandler(locator, Guard, Store, Store, Time);
+        CreateGroupingNode = new CreateGroupingNodeHandler(locator, Guard, Store, NodeChanges, Store, Time);
         CreateConfigNode = new CreateConfigNodeHandler(locator, Guard, Store, NodeChanges, Store, Time);
         GetChildren = new GetChildrenHandler(locator, Guard, Store);
         RegisterKeys = new RegisterKeysHandler(locator, Guard, Store, NodeChanges, Store, Time);

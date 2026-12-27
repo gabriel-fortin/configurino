@@ -7,7 +7,7 @@ using org.g14.Configurino.Domain.ConfigTree.Nodes;
 namespace org.g14.Configurino.Domain.ChangeLog;
 
 /// <summary>
-/// One entry in a config node's history: everything a single operation changed, and why.
+/// One entry in a node's history: everything a single operation changed, and why.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,15 +16,16 @@ namespace org.g14.Configurino.Domain.ChangeLog;
 /// same on a node changed twice as on one changed ten thousand times.
 /// </para>
 /// <para>
-/// It is built from the events a <see cref="ConfigNode"/> raises, but it must be written in the same
-/// unit of work as the change it describes — the one the use case opens, not something the node's
-/// repository does behind its back. Building it from events dispatched after the commit would lose audit
-/// records whenever a process died in between, and an audit trail with holes in it answers nothing.
-/// </para>
-/// <para>
 /// Entries are never changed or removed. Undoing something is a new change that puts the old value back,
 /// recorded with <see cref="ChangeReason.Rollback"/> so the history shows what actually happened rather
 /// than pretending it never did.
+/// </para>
+/// <para>
+/// It is built from the events a <see cref="ConfigNode"/> or a  <see cref="GroupingNode"/> raises —
+/// but it must be written in the same
+/// unit of work as the change it describes — the one the use case opens, not something the node's
+/// repository does behind its back. Building it from events dispatched after the commit would lose audit
+/// records whenever a process died in between, and an audit trail with holes in it answers nothing.
 /// </para>
 /// </remarks>
 public sealed class ConfigChangeEntry
@@ -109,6 +110,22 @@ public sealed class ConfigChangeEntry
 
     /// <summary>Records that the node came into being, which is what a history opens with.</summary>
     public static ConfigChangeEntry From(ConfigNodeCreated creation)
+    {
+        ArgumentNullException.ThrowIfNull(creation);
+
+        return new ConfigChangeEntry(
+            creation.ChangeSetId,
+            creation.Id,
+            creation.By,
+            creation.OccurredAt,
+            creation.Version,
+            ChangeReason.Creation,
+            valueChanges: [],
+            schemaChanges: []);
+    }
+
+    /// <inheritdoc cref="From(ConfigNodeCreated)"/>
+    public static ConfigChangeEntry From(GroupingNodeCreated creation)
     {
         ArgumentNullException.ThrowIfNull(creation);
 

@@ -1,5 +1,6 @@
 using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
+using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Events;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
 
@@ -45,7 +46,15 @@ public sealed class GroupingNode : AggregateRoot
 
         var root = new GroupingNode(NodeId.Root, parentId: null, name: null);
         root.MarkChanged();
-        root.Raise(new GroupingNodeCreated(root.Id, null, null, by, RequireUtc(at, nameof(at))));
+        root.Raise(
+            new GroupingNodeCreated(
+                ChangeSetId.New(),
+                root.Id,
+                parentId: null,
+                name: null,
+                by,
+                RequireUtc(at, nameof(at)),
+                root.Version));
 
         return root;
     }
@@ -58,7 +67,15 @@ public sealed class GroupingNode : AggregateRoot
 
         var child = new GroupingNode(NodeId.New(), Id, name);
         child.MarkChanged();
-        child.Raise(new GroupingNodeCreated(child.Id, Id, name, by, RequireUtc(at, nameof(at))));
+        child.Raise(
+            new GroupingNodeCreated(
+                ChangeSetId.New(),
+                child.Id,
+                Id,
+                name,
+                by,
+                RequireUtc(at, nameof(at)),
+                child.Version));
 
         return child;
     }

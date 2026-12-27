@@ -44,6 +44,24 @@ public sealed class ConfigChangeEntryTests
     }
 
     [Fact]
+    public void Records_the_creation_of_a_grouping_node()
+    {
+        GroupingNode group = Any.Root().CreateChildGroup(Any.Name("team-a"), Any.Human, Any.At);
+
+        GroupingNodeCreated created = Assert.IsType<GroupingNodeCreated>(Assert.Single(group.DequeueDomainEvents()));
+        ConfigChangeEntry entry = ConfigChangeEntry.From(created);
+
+        Assert.Equal(created.ChangeSetId, entry.Id);
+        Assert.Equal(group.Id, entry.NodeId);
+        Assert.Equal(Any.Human, entry.By);
+        Assert.Equal(Any.At, entry.At);
+        Assert.Equal(group.Version, entry.NodeVersion);
+        Assert.Equal(ChangeReason.Creation, entry.Reason);
+        Assert.Empty(entry.ValueChanges);
+        Assert.Empty(entry.SchemaChanges);
+    }
+
+    [Fact]
     public void Points_at_the_node_by_identity_rather_than_by_where_it_sits()
     {
         var node = Node();

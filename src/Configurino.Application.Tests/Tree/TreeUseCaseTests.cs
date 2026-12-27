@@ -1,7 +1,10 @@
 using org.g14.Configurino.Application.Nodes;
 using org.g14.Configurino.Application.Tree.CreateConfigNode;
 using org.g14.Configurino.Application.Tree.CreateGroupingNode;
+using org.g14.Configurino.Application.Tree;
 using org.g14.Configurino.Application.Tree.GetChildren;
+using org.g14.Configurino.Domain.ChangeLog;
+using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
 using org.g14.Configurino.Domain.Exceptions;
 
@@ -30,6 +33,20 @@ public class TreeUseCaseTests
 
         Assert.Equal(World.Path("/prod"), created.Path);
         Assert.Equal(created.Id, await world.Store.Resolve(World.Path("/prod")));
+    }
+
+    [Fact]
+    public async Task CreateGroupingNode_records_the_creation_as_the_start_of_the_node_history()
+    {
+        World world = await World.WithRoot();
+
+        CreatedNode created = await world.CreateGroupingNode.Handle(
+            new CreateGroupingNodeCommand(NodePath.Root, World.Name("prod"), World.Human));
+
+        ConfigChangeEntry entry = Assert.Single(await world.Store.GetChanges(created.Id, limit: 10));
+        Assert.Equal(ChangeReason.Creation, entry.Reason);
+        Assert.Equal(World.Human, entry.By);
+        Assert.Equal(World.Start, entry.At);
     }
 
     [Fact]
