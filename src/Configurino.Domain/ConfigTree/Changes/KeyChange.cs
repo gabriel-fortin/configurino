@@ -3,7 +3,7 @@ using org.g14.Configurino.Domain.Exceptions;
 
 namespace org.g14.Configurino.Domain.ConfigTree.Changes;
 
-/// <summary>One key's schema moving, as recorded in the change log.</summary>
+/// <summary>One key's schema change, as recorded in the change log.</summary>
 public sealed record KeyChange
 {
     private KeyChange(EntryKey key, KeyChangeType change, ValueKind? previousKind, ValueKind newKind)

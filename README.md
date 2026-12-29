@@ -202,6 +202,26 @@ A changed aggregate is written only if storage still holds the `Version` it was 
 commit fails with `ConcurrencyConflictException`. The EF Core's `.IsRowVersion()` method allows 
 to do that for SQL Server.
 
+### How to develop the `.Domain` project (to maintain its DDD style)
+
+The Domain project is built using the Domain Driven Design (DDD) approach. Functionality is spread 
+across aggregates which don't overlap in responsibility nor communicate with each other (that's what 
+the Application layer is for). An aggregate is composed of an aggregate root (which is the only entry 
+point for modifications) and can be composed of sub-elements made of value objects (which are 
+immutable).
+
+Value objects are `public` `record`s, and they are immutable. Their properties don't have public 
+setters – usually `{ get; private init; }`. To "change" a value object, a `public` method creates 
+a new instance with the new values – for example using `this with { … }`; the original instance it 
+was called on stays as it was. Keeping the `init` accessors `private` means only the value object 
+itself can use `with`, so its checks always run. Making a copy, ensures any holder of the object 
+doesn't get their value changed unexpectedly.
+
+Aggregate roots are `public` and they expose the public contract of the aggregate through `public` 
+methods. As value objects are immutable, to "change" them, the root creates new modified instances 
+and replaces the originals with the new instances.
+
+
 
 # [tech] Known gaps
 

@@ -40,3 +40,8 @@ a literal or a constructor.
 
 Do not implement TODOs eagerly, they might be notes for later.
 Do not read or edit the `Backlog.md` file.
+
+# Commandline use
+
+Before using the commandline, check the "Use of tools" section.
+To run tests, run `dotnet test`. You're already in the right folder.

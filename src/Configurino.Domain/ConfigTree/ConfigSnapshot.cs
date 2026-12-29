@@ -14,7 +14,7 @@ namespace org.g14.Configurino.Domain.ConfigTree;
 /// <see cref="Version"/> is what a client sends back to ask "has anything changed since?", so polling
 /// costs almost nothing when the answer is no.
 /// </remarks>
-public sealed class ConfigSnapshot
+public sealed record ConfigSnapshot
 {
     private readonly ConfigKeyView[] _keys;
 
@@ -41,10 +41,31 @@ public sealed class ConfigSnapshot
     public IReadOnlyList<ConfigKeyView> Keys => _keys;
 
     public IEnumerable<ConfigKeyView> ActiveKeys => _keys.Where(key => key.Status == KeyStatus.Active);
+
+    // Written by hand because the generated equality would compare the key array by reference.
+    public bool Equals(ConfigSnapshot? other) =>
+        other is not null
+        && NodeId == other.NodeId
+        && Version == other.Version
+        && _keys.SequenceEqual(other._keys);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(NodeId);
+        hash.Add(Version);
+
+        foreach (var key in _keys)
+        {
+            hash.Add(key);
+        }
+
+        return hash.ToHashCode();
+    }
 }
 
 /// <summary>One key as it appears in a snapshot.</summary>
-public sealed class ConfigKeyView
+public sealed record ConfigKeyView
 {
     public ConfigKeyView(
         EntryKey name,

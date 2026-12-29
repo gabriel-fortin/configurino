@@ -2,7 +2,7 @@
 
 namespace org.g14.Configurino.Domain.Access;
 
-public class Role
+public sealed record Role
 {
     public NodeRight Rights { get; }
     

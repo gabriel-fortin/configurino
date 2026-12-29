@@ -1,3 +1,4 @@
+using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
 using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
@@ -28,7 +29,7 @@ namespace org.g14.Configurino.Domain.ChangeLog;
 /// records whenever a process died in between, and an audit trail with holes in it answers nothing.
 /// </para>
 /// </remarks>
-public sealed class ConfigChangeEntry
+public sealed class ConfigChangeEntry : AggregateRoot
 {
     private readonly ValueChange[] valueChanges;
     private readonly KeyChange[] schemaChanges;
@@ -41,7 +42,7 @@ public sealed class ConfigChangeEntry
         int nodeVersion,
         ChangeReason reason,
         ValueChange[] valueChanges,
-        KeyChange[] schemaChanges)
+        KeyChange[] schemaChanges) : base(-1)
     {
         Id = id;
         NodeId = nodeId;

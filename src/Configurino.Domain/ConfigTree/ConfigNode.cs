@@ -160,15 +160,15 @@ public sealed class ConfigNode : AggregateRoot
                     break;
 
                 case KeyChangeType.KindChanged:
-                    _entries[change.Key].ChangeKind(change.NewKind, stamp);
+                    _entries[change.Key] = _entries[change.Key].ChangeKind(change.NewKind, stamp);
                     break;
 
                 case KeyChangeType.Reactivated:
-                    _entries[change.Key].Reactivate(stamp);
+                    _entries[change.Key] = _entries[change.Key].Reactivate(stamp);
                     break;
 
                 case KeyChangeType.MarkedObsolete:
-                    _entries[change.Key].MarkObsolete(stamp);
+                    _entries[change.Key] = _entries[change.Key].MarkObsolete(stamp);
                     break;
 
                 default:
@@ -324,7 +324,7 @@ public sealed class ConfigNode : AggregateRoot
 
         foreach (var change in changes)
         {
-            _entries[change.Key].Assign(change.Current, stamp);
+            _entries[change.Key] = _entries[change.Key].Assign(change.Current, stamp);
         }
 
         Raise(new ConfigValuesChanged(Id, ChangeSetId.New(), by, utc, Version, reason, changes));

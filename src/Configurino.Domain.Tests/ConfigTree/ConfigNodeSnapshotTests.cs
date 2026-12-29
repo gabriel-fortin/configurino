@@ -60,6 +60,32 @@ public sealed class ConfigNodeSnapshotTests
     }
 
     [Fact]
+    public void Two_snapshots_of_an_unchanged_node_are_equal()
+    {
+        var node = ConfigNodeBuilder.AConfigNode()
+            .WithKey("timeout", ValueKind.Integer)
+            .WithValue("timeout", EntryValue.Of(30L))
+            .Build();
+
+        Assert.Equal(node.Snapshot(), node.Snapshot());
+        Assert.Equal(node.Snapshot().GetHashCode(), node.Snapshot().GetHashCode());
+    }
+
+    [Fact]
+    public void A_snapshot_taken_after_a_change_differs()
+    {
+        var node = ConfigNodeBuilder.AConfigNode()
+            .WithKey("timeout", ValueKind.Integer)
+            .Build();
+
+        ConfigSnapshot before = node.Snapshot();
+
+        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+
+        Assert.NotEqual(before, node.Snapshot());
+    }
+
+    [Fact]
     public void Identifies_the_node_it_came_from()
     {
         var node = ConfigNodeBuilder.AConfigNode().Build();

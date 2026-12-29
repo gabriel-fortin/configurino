@@ -3,7 +3,7 @@ using org.g14.Configurino.Domain.ConfigTree.Config;
 namespace org.g14.Configurino.Domain.ConfigTree.Changes;
 
 /// <summary>
-/// One key moving from one value to another, as recorded in the change log.
+/// One key changing from one value to another, as recorded in the change log.
 /// </summary>
 /// <remarks>
 /// <c>null</c> means "no value" on either side, which is unambiguous here in a way it would not be on a
