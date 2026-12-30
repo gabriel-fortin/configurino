@@ -245,8 +245,5 @@ Things the domain and application layers deliberately leave open for now:
 - **No expected version on person edits.** `SetValues`/`ClearValues` are checked against the stored version
   at save time, but not against the version the person was looking at, so an edit made from a stale screen
   is applied rather than rejected.
-- **A rollback mixing restored and cleared keys produces two change sets.** The domain has no operation that
-  sets some keys and clears others as one change, so both are applied and saved atomically in one `Save`,
-  but they appear as two history entries sharing the same rollback reason.
 - (A2 from swirling puppy) **When writes happen is not defined.** `EnsureRootHandler` catches exceptions
   from `Add` as if the write happens right away.

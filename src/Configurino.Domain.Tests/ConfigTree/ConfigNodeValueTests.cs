@@ -184,7 +184,11 @@ public sealed class ConfigNodeValueTests
             ChangeReason.Manual());
         node.DequeueDomainEvents();
 
-        node.ClearValues([Any.Key("timeout")], Any.Human, Any.Later(5), ChangeReason.Manual("set by mistake"));
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), null)],
+            Any.Human,
+            Any.Later(5),
+            ChangeReason.Manual("set by mistake"));
 
         Assert.Equal(KeyReadResult.NotSet, node.TryGetValue(Any.Key("timeout")));
 
@@ -199,7 +203,11 @@ public sealed class ConfigNodeValueTests
     {
         var node = Node();
 
-        node.ClearValues([Any.Key("timeout")], Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), null)],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
 
         Assert.Empty(node.DequeueDomainEvents());
     }

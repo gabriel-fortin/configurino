@@ -89,16 +89,11 @@ public sealed class RollbackHandler
                 ChangeReason reason = ChangeReason.Rollback(command.Target);
                 var now = _time.GetUtcNow();
 
-                KeyAssignment[] toRestore = entry.ValueChanges.Where(change => change.Previous is not null)
-                    .Select(change => new KeyAssignment(change.Key, change.Previous!))
+                KeyAssignment[] valuesChanges = entry.ValueChanges
+                    .Select(change => new KeyAssignment(change.Key, change.Previous))
                     .ToArray();
 
-                EntryKey[] toClear = entry.ValueChanges.Where(change => change.Previous is null)
-                    .Select(change => change.Key)
-                    .ToArray();
-
-                node.SetValues(toRestore, command.By, now, reason);
-                node.ClearValues(toClear, command.By, now, reason);
+                node.SetValues(valuesChanges, command.By, now, reason);
 
                 if (node.Version == versionBefore)
                 {

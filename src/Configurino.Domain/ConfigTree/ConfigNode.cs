@@ -180,8 +180,9 @@ public sealed class ConfigNode : AggregateRoot
     }
 
     /// <summary>
-    /// Gives several keys their values as one change. Everything moves together under a single change set
-    /// id, so what a person did in one edit can be shown — and undone — as one thing.
+    /// Gives several keys their values (or clears them) as one change. Everything moves together
+    /// under a single change set id, so what a person did in one edit can be shown — and undone
+    /// — as one thing.
     /// </summary>
     public void SetValues(
         IReadOnlyCollection<KeyAssignment> assignments,
@@ -189,45 +190,65 @@ public sealed class ConfigNode : AggregateRoot
         DateTimeOffset at,
         ChangeReason reason)
     {
-        // TODO: can we remove the ClearValues method if we allowed KeyAssignment to have a null EntryValue?
-                // Does it make sense to squeeze 'set' and 'clear' into one method, in the first place?
-                
+        ArgumentNullException.ThrowIfNull(by);
+        ArgumentNullException.ThrowIfNull(reason);
         ArgumentNullException.ThrowIfNull(assignments);
 
-        List<KeyValuePair<EntryKey, EntryValue?>> targets = new(assignments.Count);
+        // check for duplicates, mismatched kinds, keys that don't exist or are obsolete
+        ValidateKeyAssignments(assignments);
 
-        foreach (var assignment in assignments)
+        // Assignments that change nothing are dropped, so pressing save without editing anything
+        // does not fill the audit trail with entries saying nothing happened.
+        ValueChange[] theActuallyChanged = assignments
+            .Where(a => _entries[a.Key].Value != a.NewValue)
+            .Select(a => new ValueChange(a.Key, _entries[a.Key].Value, a.NewValue))
+            .ToArray();
+
+        if (theActuallyChanged.Length == 0)
         {
-            ArgumentNullException.ThrowIfNull(assignment);
-
-            targets.Add(KeyValuePair.Create(assignment.Name, (EntryValue?)assignment.Value));
+            return;
         }
 
-        ApplyChangeSet(targets, by, at, reason);
+        MarkChanged();
+
+        DateTimeOffset utc = RequireUtc(at, nameof(at));
+        var stamp = new ChangeStamp(by, utc, Version);
+        
+        foreach (var (key, _, newValue) in theActuallyChanged)
+        {
+            _entries[key] = _entries[key].Assign(newValue, stamp);
+        }
+
+        Raise(new ConfigValuesChanged(Id, ChangeSetId.New(), by, utc, Version, reason, theActuallyChanged));
     }
 
-    /// <summary>
-    /// Takes the values back off the given keys, so they read as not set again. A mistaken value has to be
-    /// undoable, which means "not set" must be somewhere you can get back to and not just where you start.
-    /// </summary>
-    public void ClearValues(
-        IReadOnlyCollection<EntryKey> keysToClear,
-        ActorId by,
-        DateTimeOffset at,
-        ChangeReason reason)
+    private void ValidateKeyAssignments(IReadOnlyCollection<KeyAssignment> assignments)
     {
-        ArgumentNullException.ThrowIfNull(keysToClear);
-
-        List<KeyValuePair<EntryKey, EntryValue?>> targets = new(keysToClear.Count);
-
-        foreach (var key in keysToClear)
+        // keys we've seen so far
+        var seen = new HashSet<EntryKey>();
+        
+        foreach (var (key, newValue) in assignments)
         {
-            ArgumentNullException.ThrowIfNull(key);
+            if (!seen.Add(key))
+            {
+                throw new DuplicateAssignmentException(key);
+            }
 
-            targets.Add(KeyValuePair.Create(key, (EntryValue?)null));
+            if (!_entries.TryGetValue(key, out ConfigEntry? existing))
+            {
+                throw new UnknownConfigKeyException(key);
+            }
+
+            if (existing.Status == KeyStatus.Obsolete)
+            {
+                throw new ObsoleteKeyException(key);
+            }
+
+            if (newValue is not null && newValue.Kind != existing.Kind)
+            {
+                throw new ValueKindMismatchException(key, existing.Kind, newValue.Kind);
+            }
         }
-
-        ApplyChangeSet(targets, by, at, reason);
     }
 
     /// <summary>
@@ -256,70 +277,6 @@ public sealed class ConfigNode : AggregateRoot
                     .OrderBy(key => key.Name.Value, StringComparer.Ordinal)
                     .Select(key => new ConfigKeyView(key.Name, key.Kind, key.Status, key.Value, key.LastChange)),
             ]);
-
-    /// <summary>
-    /// The one path through which a value ever moves, so nothing can change without being recorded.
-    /// </summary>
-    private void ApplyChangeSet(
-        IReadOnlyCollection<KeyValuePair<EntryKey, EntryValue?>> targets,
-        ActorId by,
-        DateTimeOffset at,
-        ChangeReason reason)
-    {
-        ArgumentNullException.ThrowIfNull(by);
-        ArgumentNullException.ThrowIfNull(reason);
-
-        DateTimeOffset utc = RequireUtc(at, nameof(at));
-
-        // keys we've seen so far in 'targets'
-        var seen = new HashSet<EntryKey>();
-
-        foreach (var (key, value) in targets)
-        {
-            if (!seen.Add(key))
-            {
-                throw new DuplicateAssignmentException(key);
-            }
-
-            if (!_entries.TryGetValue(key, out ConfigEntry? existing))
-            {
-                throw new UnknownConfigKeyException(key);
-            }
-
-            if (existing.Status == KeyStatus.Obsolete)
-            {
-                throw new ObsoleteKeyException(key);
-            }
-
-            if (value is not null && value.Kind != existing.Kind)
-            {
-                throw new ValueKindMismatchException(key, existing.Kind, value.Kind);
-            }
-        }
-
-        // Assignments that change nothing are dropped, so pressing save without editing anything does not
-        // fill the audit trail with entries saying nothing happened.
-        var changes = targets
-            .Where(target => _entries[target.Key].Value != target.Value)
-            .Select(target => new ValueChange(target.Key, _entries[target.Key].Value, target.Value))
-            .ToArray();
-
-        if (changes.Length == 0)
-        {
-            return;
-        }
-
-        MarkChanged();
-
-        var stamp = new ChangeStamp(by, utc, Version);
-
-        foreach (var change in changes)
-        {
-            _entries[change.Key] = _entries[change.Key].Assign(change.Current, stamp);
-        }
-
-        Raise(new ConfigValuesChanged(Id, ChangeSetId.New(), by, utc, Version, reason, changes));
-    }
 
     public override string ToString() => $"{Name} ({Id}), {_entries.Count} key(s) at v{Version}";
 }

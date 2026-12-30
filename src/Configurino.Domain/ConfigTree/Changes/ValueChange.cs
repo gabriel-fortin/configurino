@@ -3,12 +3,9 @@ using org.g14.Configurino.Domain.ConfigTree.Config;
 namespace org.g14.Configurino.Domain.ConfigTree.Changes;
 
 /// <summary>
-/// One key changing from one value to another, as recorded in the change log.
+/// A record of the fact that a <see cref="ConfigEntry"/> changed its value.
+/// [NewValue Object]
 /// </summary>
-/// <remarks>
-/// <c>null</c> means "no value" on either side, which is unambiguous here in a way it would not be on a
-/// read: within a change the key certainly exists, so the only question is whether it held a value.
-/// </remarks>
 public sealed record ValueChange
 {
     public ValueChange(EntryKey key, EntryValue? previous, EntryValue? current)
@@ -30,7 +27,7 @@ public sealed record ValueChange
     /// <summary>What the key held before, or <c>null</c> if it held nothing.</summary>
     public EntryValue? Previous { get; }
 
-    /// <summary>What the key holds now, or <c>null</c> if it was cleared.</summary>
+    /// <summary>What the key holds now, or <c>null</c> if it has been cleared.</summary>
     public EntryValue? Current { get; }
 
     public bool HadValue => Previous is not null;
@@ -39,4 +36,11 @@ public sealed record ValueChange
 
     public override string ToString() =>
         $"{Key}: {Previous?.ToString() ?? "not set"} -> {Current?.ToString() ?? "not set"}";
+
+    public void Deconstruct(out EntryKey key, out EntryValue? previousValue, out EntryValue? currentValue)
+    {
+        key = Key;
+        previousValue = Previous;
+        currentValue = Current;
+    }
 }

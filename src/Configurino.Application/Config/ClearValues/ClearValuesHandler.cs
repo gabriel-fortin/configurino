@@ -5,6 +5,7 @@ using org.g14.Configurino.Domain.Abstractions;
 using org.g14.Configurino.Domain.Access;
 using org.g14.Configurino.Domain.ConfigTree;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
+using org.g14.Configurino.Domain.ConfigTree.Config;
 using org.g14.Configurino.Domain.Repositories;
 
 namespace org.g14.Configurino.Application.Config.ClearValues;
@@ -54,7 +55,12 @@ public sealed class ClearValuesHandler
 
                 int versionBefore = node.Version;
 
-                node.ClearValues(command.Keys, command.By, _time.GetUtcNow(), ChangeReason.Manual(command.Note));
+                KeyAssignment[] keyClearings = command.Keys.Select(key =>
+                {
+                    // assigning null means clearing the value
+                    return new KeyAssignment(key, null);
+                }).ToArray();
+                node.SetValues(keyClearings, command.By, _time.GetUtcNow(), ChangeReason.Manual(command.Note));
 
                 if (node.Version == versionBefore)
                 {

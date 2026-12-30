@@ -1,20 +1,25 @@
 namespace org.g14.Configurino.Domain.ConfigTree.Config;
 
-/// <summary>One key being given a value as part of a change set.</summary>
+/// <summary>One key being given a value (or its value being removed) as part of a change set.</summary>
 public sealed record KeyAssignment
 {
-    public KeyAssignment(EntryKey name, EntryValue value)
+    public KeyAssignment(EntryKey key, EntryValue? newValue)
     {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(key);
 
-        Name = name;
-        Value = value;
+        Key = key;
+        NewValue = newValue;
     }
 
-    public EntryKey Name { get; }
+    public EntryKey Key { get; }
 
-    public EntryValue Value { get; }
+    public EntryValue? NewValue { get; }
 
-    public override string ToString() => $"{Name} = {Value}";
+    public override string ToString() => $"{Key} = {NewValue}";
+
+    public void Deconstruct(out EntryKey key, out EntryValue? newValue)
+    {
+        key = Key;
+        newValue = NewValue;
+    }
 }

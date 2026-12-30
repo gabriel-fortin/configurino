@@ -99,6 +99,33 @@ public class ValueAndRollbackTests
     }
 
     [Fact]
+    public async Task Rollback_restoring_some_keys_and_clearing_others_is_one_change_set()
+    {
+        var world = await WithKeys();
+        await Set(world, "host", "db1");
+        await world.SetValues.Handle(new SetValuesCommand(
+            World.Billing,
+            [World.Assign("host", "db2"), World.Assign("mode", "fast")],
+            World.Human));
+        var target = await LatestChangeSet(world);
+        int changesBefore = world.Store.AllChanges.Count;
+
+        await world.Rollback.Handle(new RollbackCommand(World.Billing, target, World.Human));
+
+        Assert.Equal(changesBefore + 1, world.Store.AllChanges.Count);
+        var rollback = (await world.GetChangeHistory.Handle(
+            new GetChangeHistoryQuery(World.Billing, World.Human, 1)))[0];
+        Assert.Equal(ChangeReason.Rollback(target), rollback.Reason);
+        Assert.Equal(2, rollback.ValueChanges.Count);
+        var host = await world.GetValue.Handle(
+            new GetValueQuery(World.Billing, World.Key("host"), World.Human));
+        var mode = await world.GetValue.Handle(
+            new GetValueQuery(World.Billing, World.Key("mode"), World.Human));
+        Assert.Equal(KeyReadResult.Set(EntryValue.Of("db1")), host);
+        Assert.Equal(KeyReadResult.NotSet, mode);
+    }
+
+    [Fact]
     public async Task Rollback_is_refused_when_a_later_edit_touched_the_same_key()
     {
         var world = await WithKeys();
