@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.Exceptions;
 
@@ -8,10 +9,8 @@ namespace org.g14.Configurino.Domain.ConfigTree.Config;
 /// The result of what a client application declared, and what value a person optionally has put in it.
 /// </summary>
 /// <remarks>
-/// A value object of the Config Node aggregate. It never changes: each method that "changes" it returns a
-/// new entry, which <see cref="ConfigNode"/> puts in place of the old one. <see cref="ConfigNode"/> is the
-/// single thing allowed to move entries between states — every change there goes through one code path,
-/// so a change can never be applied without being recorded.
+/// A value object of the Config Node aggregate. It never changes: each method that "changes" it,
+/// returns a new entry.
 /// </remarks>
 public sealed record ConfigEntry
 {
@@ -39,6 +38,9 @@ public sealed record ConfigEntry
 
     /// <summary>Who last changed this key and when.</summary>
     public ChangeStamp LastChange { get; private init; }
+
+    [MemberNotNullWhen(true, nameof(Value))]
+    public bool IsSet => Value is not null;
 
     public ConfigEntry Reactivate(ChangeStamp stamp)
     {

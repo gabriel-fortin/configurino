@@ -122,9 +122,6 @@ todo: We might want Grouping Nodes to have a collection of child nodes' ids. Or 
 TODO: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
     be skipped or invariants not maintained.
 todo: address "No expected version on person edits" from README's Known Gaps
-todo: the "A rollback mixing restored and cleared keys produces two change sets" Known Gap needs investigating. 
-    Does it still produce two change sets?
-        + remove .ClearValues, extend .SetValues to accept an "unset" flag/value or something similar
 todo: when close to testing: implement a NoOpAccessGuard and remove ignoreAccessChecks param from the proper AccessGuard
 TODO: In .Domain and .Application we cannot rely on the `Version` prop having the value we set; it will be set by the 
     database. Therefore, we should not return it (unless re-read from the database)

@@ -109,6 +109,6 @@ public sealed class ConfigNodeKindChangeTests
         Assert.Equal(KeyReadResult.Set(EntryValue.Of("30s")), node.TryGetValue(Any.Key("timeout")));
     }
 
-    private static ConfigKeyView KeyIn(ConfigNode node, string name) =>
+    private static ConfigEntry KeyIn(ConfigNode node, string name) =>
         node.Snapshot().Keys.Single(key => key.Name == Any.Key(name));
 }

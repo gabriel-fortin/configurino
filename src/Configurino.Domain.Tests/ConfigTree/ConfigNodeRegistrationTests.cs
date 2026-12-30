@@ -153,6 +153,6 @@ public sealed class ConfigNodeRegistrationTests
         Assert.Equal(node.Version, stamp.Version);
     }
 
-    private static ConfigKeyView KeyIn(ConfigNode node, string name) =>
+    private static ConfigEntry KeyIn(ConfigNode node, string name) =>
         node.Snapshot().Keys.Single(key => key.Name == Any.Key(name));
 }

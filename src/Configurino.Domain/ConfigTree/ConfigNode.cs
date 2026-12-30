@@ -272,11 +272,7 @@ public sealed class ConfigNode : AggregateRoot
         new(
             Id,
             Version,
-            [
-                .. _entries.Values
-                    .OrderBy(key => key.Name.Value, StringComparer.Ordinal)
-                    .Select(key => new ConfigKeyView(key.Name, key.Kind, key.Status, key.Value, key.LastChange)),
-            ]);
+            [.. _entries.Values.OrderBy(entry => entry.Name.Value, StringComparer.Ordinal)]);
 
     public override string ToString() => $"{Name} ({Id}), {_entries.Count} key(s) at v{Version}";
 }

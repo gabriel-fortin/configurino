@@ -1,8 +1,5 @@
-using System.Diagnostics.CodeAnalysis;
-using org.g14.Configurino.Domain.ConfigTree.Changes;
 using org.g14.Configurino.Domain.ConfigTree.Config;
 using org.g14.Configurino.Domain.ConfigTree.Nodes;
-using org.g14.Configurino.Domain.Exceptions;
 
 namespace org.g14.Configurino.Domain.ConfigTree;
 
@@ -16,9 +13,9 @@ namespace org.g14.Configurino.Domain.ConfigTree;
 /// </remarks>
 public sealed record ConfigSnapshot
 {
-    private readonly ConfigKeyView[] _keys;
+    private readonly ConfigEntry[] _keys;
 
-    public ConfigSnapshot(NodeId nodeId, int version, IReadOnlyCollection<ConfigKeyView> keys)
+    public ConfigSnapshot(NodeId nodeId, int version, IReadOnlyCollection<ConfigEntry> keys)
     {
         ArgumentNullException.ThrowIfNull(nodeId);
         ArgumentNullException.ThrowIfNull(keys);
@@ -38,9 +35,9 @@ public sealed record ConfigSnapshot
     /// may be reading a key the newest build stopped declaring, and dropping it here would break exactly
     /// the compatibility that keeping obsolete keys exists to provide.
     /// </summary>
-    public IReadOnlyList<ConfigKeyView> Keys => _keys;
+    public IReadOnlyList<ConfigEntry> Keys => _keys;
 
-    public IEnumerable<ConfigKeyView> ActiveKeys => _keys.Where(key => key.Status == KeyStatus.Active);
+    public IEnumerable<ConfigEntry> ActiveKeys => _keys.Where(key => key.Status == KeyStatus.Active);
 
     // Written by hand because the generated equality would compare the key array by reference.
     public bool Equals(ConfigSnapshot? other) =>
@@ -62,43 +59,4 @@ public sealed record ConfigSnapshot
 
         return hash.ToHashCode();
     }
-}
-
-/// <summary>One key as it appears in a snapshot.</summary>
-public sealed record ConfigKeyView
-{
-    public ConfigKeyView(
-        EntryKey name,
-        ValueKind kind,
-        KeyStatus status,
-        EntryValue? value,
-        ChangeStamp lastChange)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(lastChange);
-        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(kind, nameof(kind));
-        EnumArgumentOutOfRangeException.ThrowIfOutOfRange(status, nameof(status));
-
-        Name = name;
-        Kind = kind;
-        Status = status;
-        Value = value;
-        LastChange = lastChange;
-    }
-
-    public EntryKey Name { get; }
-
-    public ValueKind Kind { get; }
-
-    public KeyStatus Status { get; }
-
-    /// <summary>The value, or <c>null</c> when it has never been set. Guard reads with <see cref="IsSet"/>.</summary>
-    public EntryValue? Value { get; }
-
-    public ChangeStamp LastChange { get; }
-
-    [MemberNotNullWhen(true, nameof(Value))]
-    public bool IsSet => Value is not null;
-
-    public override string ToString() => $"{Name} : {Kind} = {Value?.ToString() ?? "not set"} ({Status})";
 }
