@@ -179,15 +179,6 @@ public sealed class ConfigNode : AggregateRoot
         Raise(new ConfigKeysRegistered(Id, ChangeSetId.New(), registrant, utc, Version, schemaChanges, clearedValues));
     }
 
-    /// <summary>Gives one key a value.</summary>
-    public void SetValue(EntryKey key, EntryValue value, ActorId by, DateTimeOffset at, ChangeReason reason)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        ArgumentNullException.ThrowIfNull(value);
-
-        SetValues([new KeyAssignment(key, value)], by, at, reason);
-    }
-
     /// <summary>
     /// Gives several keys their values as one change. Everything moves together under a single change set
     /// id, so what a person did in one edit can be shown — and undone — as one thing.

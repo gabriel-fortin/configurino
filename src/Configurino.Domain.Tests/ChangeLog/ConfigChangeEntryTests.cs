@@ -12,7 +12,11 @@ public sealed class ConfigChangeEntryTests
     public void Records_what_a_person_changed()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual("go live"));
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual("go live"));
 
         var entry = ConfigChangeEntry.From(EventFrom<ConfigValuesChanged>(node));
 
@@ -65,7 +69,11 @@ public sealed class ConfigChangeEntryTests
     public void Points_at_the_node_by_identity_rather_than_by_where_it_sits()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
 
         var entry = ConfigChangeEntry.From(EventFrom<ConfigValuesChanged>(node));
 
@@ -78,16 +86,28 @@ public sealed class ConfigChangeEntryTests
     {
         var node = Node();
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
         var first = ConfigChangeEntry.From(EventFrom<ConfigValuesChanged>(node));
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(60L), Any.Human, Any.Later(10), ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(60L))],
+            Any.Human,
+            Any.Later(10),
+            ChangeReason.Manual());
         var second = ConfigChangeEntry.From(EventFrom<ConfigValuesChanged>(node));
 
         // Rolling back is a forward operation: put the old value back and say why. History is never rewritten.
         var restored = second.ValueChanges.Single().Previous;
         Assert.NotNull(restored);
-        node.SetValue(Any.Key("timeout"), restored, Any.Human, Any.Later(20), ChangeReason.Rollback(second.Id));
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), restored)],
+            Any.Human,
+            Any.Later(20),
+            ChangeReason.Rollback(second.Id));
         var third = ConfigChangeEntry.From(EventFrom<ConfigValuesChanged>(node));
 
         Assert.Equal(KeyReadResult.Set(EntryValue.Of(30L)), node.TryGetValue(Any.Key("timeout")));
@@ -103,14 +123,17 @@ public sealed class ConfigChangeEntryTests
     public void Cannot_roll_back_a_key_that_has_since_gone_obsolete()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
         node.RegisterKeys([Any.Declare("other", ValueKind.String)], Any.Client, Any.Later(10));
 
         // Bringing the key back is a registration, which is the client application's business, not a
         // human's — so the rollback fails rather than reviving a key nothing declares.
-        Assert.Throws<Exceptions.ObsoleteKeyException>(() => node.SetValue(
-            Any.Key("timeout"),
-            EntryValue.Of(15L),
+        Assert.Throws<Exceptions.ObsoleteKeyException>(() => node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(15L))],
             Any.Human,
             Any.Later(20),
             ChangeReason.Rollback(ChangeSetId.New())));

@@ -13,7 +13,11 @@ public sealed class ConfigNodeValueTests
     {
         var node = Node();
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
 
         Assert.Equal(KeyReadResult.Set(EntryValue.Of(30L)), node.TryGetValue(Any.Key("timeout")));
     }
@@ -32,9 +36,8 @@ public sealed class ConfigNodeValueTests
     {
         var node = Node();
 
-        var mismatch = Assert.Throws<ValueKindMismatchException>(() => node.SetValue(
-            Any.Key("timeout"),
-            EntryValue.Of("half a minute"),
+        var mismatch = Assert.Throws<ValueKindMismatchException>(() => node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of("half a minute"))],
             Any.Human,
             Any.At,
             ChangeReason.Manual()));
@@ -48,9 +51,8 @@ public sealed class ConfigNodeValueTests
     {
         var node = Node();
 
-        Assert.Throws<UnknownConfigKeyException>(() => node.SetValue(
-            Any.Key("invented"),
-            EntryValue.Of("x"),
+        Assert.Throws<UnknownConfigKeyException>(() => node.SetValues(
+            [new KeyAssignment(Any.Key("invented"), EntryValue.Of("x"))],
             Any.Human,
             Any.At,
             ChangeReason.Manual()));
@@ -62,9 +64,8 @@ public sealed class ConfigNodeValueTests
         var node = Node();
         node.RegisterKeys([Any.Declare("other", ValueKind.String)], Any.Client, Any.Later(1));
 
-        Assert.Throws<ObsoleteKeyException>(() => node.SetValue(
-            Any.Key("timeout"),
-            EntryValue.Of(30L),
+        Assert.Throws<ObsoleteKeyException>(() => node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
             Any.Human,
             Any.At,
             ChangeReason.Manual()));
@@ -107,11 +108,19 @@ public sealed class ConfigNodeValueTests
     public void Setting_a_value_to_what_it_already_is_does_nothing()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
         node.DequeueDomainEvents();
 
         var versionBefore = node.Version;
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.Later(5), ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.Later(5),
+            ChangeReason.Manual());
 
         // Pressing save without editing anything must not fill the history with entries saying nothing.
         Assert.Equal(versionBefore, node.Version);
@@ -143,7 +152,11 @@ public sealed class ConfigNodeValueTests
     public void Only_the_keys_that_actually_moved_are_recorded()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
         node.DequeueDomainEvents();
 
         node.SetValues(
@@ -164,7 +177,11 @@ public sealed class ConfigNodeValueTests
     public void A_value_can_be_taken_back_off_a_key()
     {
         var node = Node();
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
         node.DequeueDomainEvents();
 
         node.ClearValues([Any.Key("timeout")], Any.Human, Any.Later(5), ChangeReason.Manual("set by mistake"));
@@ -192,7 +209,11 @@ public sealed class ConfigNodeValueTests
     {
         var node = Node();
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.Later(5), ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.Later(5),
+            ChangeReason.Manual());
 
         var stamp = node.Snapshot().Keys.Single(key => key.Name == Any.Key("timeout")).LastChange;
         Assert.Equal(Any.Human, stamp.By);
@@ -206,9 +227,8 @@ public sealed class ConfigNodeValueTests
         var node = Node();
         var localTime = new DateTimeOffset(2026, 9, 19, 10, 0, 0, TimeSpan.FromHours(2));
 
-        Assert.Throws<ArgumentException>(() => node.SetValue(
-            Any.Key("timeout"),
-            EntryValue.Of(30L),
+        Assert.Throws<ArgumentException>(() => node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
             Any.Human,
             localTime,
             ChangeReason.Manual()));

@@ -38,7 +38,11 @@ public sealed class ConfigNodeSnapshotTests
 
         var before = node.Snapshot().Version;
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
 
         // This is what a client application sends back to ask whether anything has changed since.
         Assert.Equal(before + 1, node.Snapshot().Version);
@@ -80,7 +84,11 @@ public sealed class ConfigNodeSnapshotTests
 
         ConfigSnapshot before = node.Snapshot();
 
-        node.SetValue(Any.Key("timeout"), EntryValue.Of(30L), Any.Human, Any.At, ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of(30L))],
+            Any.Human,
+            Any.At,
+            ChangeReason.Manual());
 
         Assert.NotEqual(before, node.Snapshot());
     }

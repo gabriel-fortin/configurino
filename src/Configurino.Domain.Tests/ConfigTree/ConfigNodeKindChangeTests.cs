@@ -100,7 +100,11 @@ public sealed class ConfigNodeKindChangeTests
             .Build();
 
         node.RegisterKeys([Any.Declare("timeout", ValueKind.String)], Any.Client, Any.Later(60));
-        node.SetValue(Any.Key("timeout"), EntryValue.Of("30s"), Any.Human, Any.Later(90), ChangeReason.Manual());
+        node.SetValues(
+            [new KeyAssignment(Any.Key("timeout"), EntryValue.Of("30s"))],
+            Any.Human,
+            Any.Later(90),
+            ChangeReason.Manual());
 
         Assert.Equal(KeyReadResult.Set(EntryValue.Of("30s")), node.TryGetValue(Any.Key("timeout")));
     }
