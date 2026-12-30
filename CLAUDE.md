@@ -35,6 +35,7 @@ If something outside the working directories is genuinely needed, ask instead of
 
 Use `var` only if the type is obvious from the right side. The type is obvious if it's 
 a literal or a constructor.
+Lines should not exceed 100 characters.
 
 # Behaviours
 

@@ -3,7 +3,6 @@ Immediate TODOs (ignore if you're AI):
 - Replace `ResolveGroupingId` and `ResolveConfigId` with `ResolveId`.
   (maybe) Make `NodeKind` a `[Flags]` enum or find some other way to resolve "any" node kind.
 - (maybe) Rename `NodeRight` to just `Right`
-- Events created by the domain are not handled by the Application!
 - (to consider) Remove the retires and let the client decide if they want to retry.
 - Rename `NodeAccessList.For` to `NodeAccessList.CreateFor` to make it clearer it creates a new one and doesn't find an existing one
 - (maybe) Have a `INodeAccessListRepository.SaveOrUpdate` instead of separate `Save` and `Add` (only if it doesn't make it more difficult with EF Core)
@@ -29,7 +28,7 @@ Immediate TODOs (ignore if you're AI):
 - Config values can be encrypted to keep secrets – too risky, creates a single point of secret leakage.
   Use something like Azure Key Vault instead
 
-# Later Goals
+# Later goals and tasks
 
 - Allow to move/rename nodes. This will need a way to have two functioning locations having "the same" config. 
 Otherwise, that would break client applications until they get updated. The "two parallel locations" could be 
@@ -44,15 +43,6 @@ Can a Grouping Node be always removed or only if there are no descendant Config 
 scopes or situations disable inheritance? (e.g. groupings)
 
 (maybe) Project names: Composition Root, Application/Use cases, Infrastructure, Domain
-
-Rights:
-- register config – register a configuration tree / a set of keys (and their types) for which values can be set; for clients
-- read – read a specific grouping node or config node; for humans and clients
-- read config node – read a specific config node; for clients
-- read node – read a specific grouping node or config node; for humans
-- set values – set values of keys in a config node; for humans
-- set permissions – decide who has which rights in a node; for humans/admins
-- create nodes – create child grouping or config nodes – for humans/admins
 
 ### Controlling eventual concurrency & other EF goodies
 
@@ -106,33 +96,36 @@ public class DomainEventDispatcher : IDomainEventDispatcher
 }
 ```
 
+
+If a value object contains only a single primitive value (such as a strongly-typed ID Numero wrapping 
+a decimal), you can use a Value Converter to map it to a single column, avoiding nested column expansion:
+```csharp
+modelBuilder.Entity<Facturacion>()
+    .Property(f => f.Numero)
+    .HasConversion(
+        numero => numero.NumeroId,
+        id => new Numero(id)
+    );
+```
+
+
+Do not use `HasOne`/`HasMany` to configure value objects: these APIs are for foreign key relationships 
+between entities. Value objects must use ComplexProperty or `OwnsOne`/`OwnsMany`.
+- LINQ query translation: after configuring `OwnsOne` or `ComplexProperty`, expressions like 
+`f.NumeroNpca.NumeroId == 441268` can be correctly translated to column queries.
+
 ===========
 
-we're building the domain layer of a DDD project. The project's goal is to hold configurations for multiple services.                                                                                                    
-  configurations for services can be organised in a tree-like structure. There should be two types of nodes in the tree:                                                                                                    
-  - config nodes - contain entire configurations for a service, the aggregate root is the root of the config and the aggregate                                                                                             
-  contains the entire configuration for that service                                                                                                                                                                       
-  - grouping nodes - allow to group nodes of any types, the aggregate is just this node (figure out how to handle children                                                                                                 
-  nodes)
-    There are a few main ways for interaction:                                                                                                                                                                             
-  - A client application, by giving a tree location it wants to use (as a path), registers the config keys that can be used.                                                                                               
-  - A human user can set keys' values in a configuration. The user can browse nodes (grouping and config) and read their content                                                                                           
-  - what children nodes it contains. Probably using tree paths for the location will make sense too.                                                                                                                       
-  - A client application reads keys' values from a config node.                                                                                                                                                            
-  - A human user can create grouping nodes and config nodes. A created config node is only a container to be populated by a                                                                                                
-  client application and cannot have children. A grouping node can have children. A root grouping node exists by default.                                                                                                  
-    Ask me for anything unclear
 
 todo (maybe): check that nodes have a 'fullpath'; check that newly created nodes get the 'fullpath' set  
 todo: We might want Grouping Nodes to have a collection of child nodes' ids. Or might find them by parentId. To be seen
-todo: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
+TODO: Changes should always be done via the aggregate root (not directly on children). Otherwise validation might 
     be skipped or invariants not maintained.
 todo: address "No expected version on person edits" from README's Known Gaps
 todo: the "A rollback mixing restored and cleared keys produces two change sets" Known Gap needs investigating. 
     Does it still produce two change sets?
         + remove .ClearValues, extend .SetValues to accept an "unset" flag/value or something similar
 todo: when close to testing: implement a NoOpAccessGuard and remove ignoreAccessChecks param from the proper AccessGuard
-todo: Any other value objects (in addition to ConfigEntry) should be made internal?
 TODO: In .Domain and .Application we cannot rely on the `Version` prop having the value we set; it will be set by the 
     database. Therefore, we should not return it (unless re-read from the database)
     Careful: are we introducing a SQL Server-specific requirement/quirk?
@@ -143,3 +136,22 @@ todo: add logging, for example:
         + warnings on UoW commits failing because of user (another indicator of when improvements can be made)
 todo: Add a use case for reading a Grouping Node history (similar to reading Config node history?)
 todo: When Grouping Node gets more modifying methods, those would need to results in change history records
+todo: in Domain: try to move repositories from Repositories folder to feature folders
+todo: (maybe) actor: instead of passed as param, retrieved from a Security service
+TODO: Handle exceptions in use cases. Use cases need to inform the caller if it was either: an input 
+    problem (invalid data when parsing inputs in use case); a deeper input problem (like some broken 
+    business rule reported by the Domain or Application - e.g.n o permission, concurrent modification); 
+    unhandled Domain or Application exception ("something went wrong in Domain/Application"); or 
+    some other error.
+    Informing the caller - via a special exception which has: error message, reason (validation, 
+    business rules, unknown)
+todo: Do I have a mix-up between Role and Rights?
+todo: (maybe) (simplification) Use ConfigNode where ConfigSnapshot is used currently. Similarly, remove ConfigKeyView?
+    Since .Application always returns DTOs, there's no risk a .Domain object would be exposed
+todo: if possible, remove ConfigSnapshot and use domain objects instead
+todo: To enable EF Core storage, ConfigNode._entries must become a list 
+    or a Value Converter need to be created (`.HasConversion` on the model builder). 
+todo: reorganise ConfigTree
+    + split files containing multiple types; and use file nesting in the solution explorer
+    + maybe rename some types (ValueKind->EntryValueKind?/ValueType?)
+todo: move shared VOs to a SharedValueObjects folder (or just ValueObjects in the root)

@@ -112,7 +112,7 @@ The following node types can exist in the tree:
   │   └ ...
   │
   ├── Config/                  what a config node is made of
-  │   ├── KeyDeclaration.cs    registration input
+  │   ├── KeyRegistration.cs   registration input
   │   ├── KeyAssignment.cs     edit input
   │   ├── KeyReadResult.cs     read output
   │   └ ...
@@ -191,7 +191,6 @@ an Application layer handlers if it needs them for its own business logic.
 If this project grows (either in terms of code quantity or the expected throughput) then it might become 
 necessary to handle changes to each changed aggregate in a separate unit of work. To avoid data loss 
 on app crash, to-be-handled events/changes might need to be persisted (e.g. SQL table or Hangfire).
-
 
 ### Saving changes and detecting concurrent writes
 

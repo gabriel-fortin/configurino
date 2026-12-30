@@ -42,7 +42,7 @@ public sealed class ConfigChangeEntry : AggregateRoot
         int nodeVersion,
         ChangeReason reason,
         ValueChange[] valueChanges,
-        KeyChange[] schemaChanges) : base(-1)
+        KeyChange[] schemaChanges) : base(999999)
     {
         Id = id;
         NodeId = nodeId;

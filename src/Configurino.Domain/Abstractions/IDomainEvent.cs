@@ -1,8 +1,7 @@
 namespace org.g14.Configurino.Domain.Abstractions;
 
 /// <summary>
-/// Something that happened to an aggregate. Raised while the aggregate is being changed and dispatched
-/// by the Service layer once the change has been committed.
+/// Something that happened to an aggregate. Raised while the aggregate is being changed
 /// </summary>
 public interface IDomainEvent
 {
